@@ -1,0 +1,25 @@
+{
+  "name": "applytogether-server",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "ApplyTogether REST API Server",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js"
+  },
+  "dependencies": {
+    "bcrypt": "6.0.0",
+    "cloudinary": "2.11.0",
+    "cors": "2.8.6",
+    "dotenv": "18.0.3",
+    "express": "5.2.1",
+    "helmet": "8.3.0",
+    "jsonwebtoken": "9.0.3",
+    "mongoose": "8.24.4",
+    "morgan": "1.12.1",
+    "nodemailer": "10.0.10",
+    "zod": "4.6.5"
+  }
+}
