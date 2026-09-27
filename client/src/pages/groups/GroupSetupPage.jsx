@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Link, Navigate, useNavigate } from 'react-router-dom';
+import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import SessionLoading from '../../components/common/SessionLoading.jsx';
 import { useGroup } from '../../context/GroupContext.jsx';
 import { getApiErrorMessage, getApiErrors } from '../../utils/apiError.js';
@@ -7,9 +7,11 @@ import { getApiErrorMessage, getApiErrors } from '../../utils/apiError.js';
 const GroupSetupPage = () => {
   const { group, loading, createGroup, joinGroup } = useGroup();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const tokenFromUrl = searchParams.get('token');
 
   const [name, setName] = useState('');
-  const [inviteCode, setInviteCode] = useState('');
+  const [invitationToken, setInvitationToken] = useState(tokenFromUrl || '');
   const [error, setError] = useState('');
   const [fieldErrors, setFieldErrors] = useState([]);
   const [busy, setBusy] = useState(false);
@@ -32,13 +34,27 @@ const GroupSetupPage = () => {
     }
   };
 
+  const extractToken = (value) => {
+    const trimmed = String(value ?? '').trim();
+    try {
+      const url = new URL(trimmed);
+      const fromParam = url.searchParams.get('token');
+      if (fromParam) return fromParam.trim();
+    } catch {
+      // Not a URL — fall through to plain token handling.
+    }
+    const match = /token=([^&\s]+)/.exec(trimmed);
+    if (match) return match[1].trim();
+    return trimmed;
+  };
+
   const handleJoin = async (event) => {
     event.preventDefault();
     setBusy(true);
     setError('');
     setFieldErrors([]);
     try {
-      await joinGroup(inviteCode);
+      await joinGroup(extractToken(invitationToken));
       navigate('/group', { replace: true });
     } catch (err) {
       setError(getApiErrorMessage(err, 'Unable to join the group.'));
@@ -54,7 +70,7 @@ const GroupSetupPage = () => {
         <h1 className="auth-title">Set up your group</h1>
         <p className="auth-subtitle">
           You belong to one group at a time. Create a new group or join a friend&apos;s group with an
-          invite code.
+          invitation link.
         </p>
 
         {error && (
@@ -73,7 +89,7 @@ const GroupSetupPage = () => {
         <div className="dual-grid">
           <div className="setup-card">
             <h2>Create a Group</h2>
-            <p>Start a private group and invite your teammates with a secure code.</p>
+            <p>Start a private group and send invitation links to your teammates.</p>
             <form onSubmit={handleCreate} noValidate>
               <div className="auth-field">
                 <label className="auth-label" htmlFor="group-name">
@@ -103,27 +119,24 @@ const GroupSetupPage = () => {
 
           <div className="setup-card">
             <h2>Join a Group</h2>
-            <p>Enter the invite code shared with you by the group owner.</p>
+            <p>Paste the invitation link or token you received from the group owner.</p>
             <form onSubmit={handleJoin} noValidate>
               <div className="auth-field">
-                <label className="auth-label" htmlFor="group-code">
-                  Invite code
+                <label className="auth-label" htmlFor="group-token">
+                  Invitation token
                 </label>
                 <input
-                  id="group-code"
+                  id="group-token"
                   className="auth-input auth-input--code"
                   type="text"
-                  name="inviteCode"
-                  placeholder="ABCD2345"
-                  value={inviteCode}
+                  name="invitationToken"
+                  placeholder="Paste invitation link or token here..."
+                  value={invitationToken}
                   onChange={(e) => {
-                    setInviteCode(e.target.value);
+                    setInvitationToken(e.target.value);
                     setError('');
                   }}
                   required
-                  maxLength={8}
-                  autoCapitalize="characters"
-                  autoComplete="off"
                 />
               </div>
               <button className="auth-submit" type="submit" disabled={busy}>

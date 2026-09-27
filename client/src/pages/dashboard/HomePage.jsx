@@ -23,7 +23,7 @@ const HomePage = () => {
         <h1 className="auth-title">Welcome, {user.name}</h1>
         <p className="auth-subtitle">
           {group
-            ? 'Your group is ready. The full dashboard arrives in a later phase.'
+            ? 'Your group is ready. Explore opportunities or manage your group.'
             : 'You are signed in but not in a group yet.'}
         </p>
 
@@ -33,9 +33,20 @@ const HomePage = () => {
               <span className="invite-box__label">Your group</span>
               <span className="invite-box__plain">{group.name}</span>
             </div>
-            <Link className="btn-ghost" to="/group">
-              Open group
-            </Link>
+            <div className="group-actions">
+              <Link className="btn-ghost" to="/group">
+                Open group
+              </Link>
+              <Link className="btn-ghost" to="/my-applications">
+                My Applications
+              </Link>
+              <Link className="btn-ghost" to="/resumes">
+                Resumes
+              </Link>
+              <Link className="auth-submit" to={`/group/${group.id}/opportunities`}>
+                View Opportunities
+              </Link>
+            </div>
           </div>
         ) : (
           <div className="home-cta">
@@ -48,6 +59,9 @@ const HomePage = () => {
               </Link>
               <Link className="btn-ghost home-cta__btn" to="/group/setup">
                 Join a Group
+              </Link>
+              <Link className="btn-ghost home-cta__btn" to="/resumes">
+                Resumes
               </Link>
             </div>
           </div>

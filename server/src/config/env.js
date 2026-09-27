@@ -15,6 +15,11 @@ const envSchema = z.object({
   MONGODB_URI: z.string().min(1).default('mongodb://localhost:27017/applytogether'),
   JWT_SECRET: z.string().min(1, 'JWT_SECRET is required and must not be empty'),
   JWT_EXPIRES_IN: z.string().min(1).default('7d'),
+  // Cloudinary is optional: the server must stay bootable without it and the
+  // resume endpoints answer with a 503 configuration error instead of crashing.
+  CLOUDINARY_CLOUD_NAME: z.string().optional().default(''),
+  CLOUDINARY_API_KEY: z.string().optional().default(''),
+  CLOUDINARY_API_SECRET: z.string().optional().default(''),
 });
 
 const parsedEnv = envSchema.safeParse(process.env);

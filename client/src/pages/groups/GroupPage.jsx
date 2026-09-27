@@ -8,18 +8,23 @@ import { getApiErrorMessage } from '../../utils/apiError.js';
 
 const GroupPage = () => {
   const { user } = useAuth();
-  const { group, members, role, inviteCode, loading, isOwner, leaveGroup, removeMember, loadInvite } = useGroup();
+  const { group, members, role, loading, isOwner, leaveGroup, removeMember, loadInvitations, createInvitation, revokeInvitation } = useGroup();
   const navigate = useNavigate();
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [busy, setBusy] = useState(false);
   const [removingId, setRemovingId] = useState(null);
+  const [inviteEmail, setInviteEmail] = useState('');
+  const [invitations, setInvitations] = useState([]);
+  const [showInviteForm, setShowInviteForm] = useState(false);
+  const [sendingInvite, setSendingInvite] = useState(false);
+  const [pendingInviteUrl, setPendingInviteUrl] = useState(null);
 
   useEffect(() => {
-    if (group && !inviteCode) {
-      loadInvite().catch(() => {});
+    if (group) {
+      loadInvitations().then((inv) => setInvitations(inv || [])).catch(() => {});
     }
-  }, [group, inviteCode, loadInvite]);
+  }, [group, loadInvitations]);
 
   if (loading) return <SessionLoading />;
   if (!group) return <Navigate to="/group/setup" replace />;
@@ -52,17 +57,69 @@ const GroupPage = () => {
     }
   };
 
+  const handleCreateInvitation = async (event) => {
+    event.preventDefault();
+    setSendingInvite(true);
+    setError('');
+    setNotice('');
+    try {
+      const invitation = await createInvitation(inviteEmail.trim());
+      const inviteUrl = `${window.location.origin}/group/setup?token=${invitation.token}`;
+      setPendingInviteUrl({ email: invitation.email, url: inviteUrl });
+      setNotice(`Invitation link created for ${invitation.email}. Share it once — it will not be shown again.`);
+      setInviteEmail('');
+      setShowInviteForm(false);
+      const { token: _token, ...invitationForList } = invitation;
+      setInvitations((prev) => [invitationForList, ...prev]);
+    } catch (err) {
+      setError(getApiErrorMessage(err, 'Unable to create invitation.'));
+    } finally {
+      setSendingInvite(false);
+    }
+  };
+
+  const handleRevoke = async (id) => {
+    try {
+      await revokeInvitation(id);
+      setInvitations((prev) => prev.filter((inv) => inv.id !== id));
+      setNotice('Invitation revoked.');
+    } catch (err) {
+      setError(getApiErrorMessage(err, 'Unable to revoke invitation.'));
+    }
+  };
+
+  const pendingInvitations = invitations.filter((i) => i.status === 'PENDING');
+  const otherInvitations = invitations.filter((i) => i.status !== 'PENDING');
+
   return (
     <div className="auth-shell">
       <div className="auth-card auth-card--wide">
-        <span className="auth-badge">Phase 3 · Group</span>
-        <h1 className="auth-title">{group.name}</h1>
-        <p className="auth-subtitle">
-          {isOwner
-            ? 'You own this group. Share the invite code to bring members in.'
-            : 'You are a member of this group.'}
-          <span className="group-role"> Your role: {role}</span>
-        </p>
+        <div className="page-header">
+          <div>
+            <span className="auth-badge">Phase 3 · Group</span>
+            <h1 className="auth-title">{group.name}</h1>
+            <p className="auth-subtitle">
+              {isOwner
+                ? 'You own this group. Send invitation links to bring members in.'
+                : 'You are a member of this group.'}
+              <span className="group-role"> Your role: {role}</span>
+            </p>
+          </div>
+          <div className="page-header__actions">
+            <Link className="btn-ghost" to={`/group/${group.id}/opportunities`}>
+              Opportunities
+            </Link>
+            <Link className="btn-ghost" to="/my-applications">
+              My Applications
+            </Link>
+            <Link className="btn-ghost" to="/resumes">
+              Resumes
+            </Link>
+            <button className="btn-ghost" type="button" onClick={handleLeave} disabled={busy}>
+              {busy ? 'Leaving...' : 'Leave group'}
+            </button>
+          </div>
+        </div>
 
         {error && (
           <div className="auth-error" role="alert">
@@ -75,26 +132,114 @@ const GroupPage = () => {
           </div>
         )}
 
-        <div className="invite-box">
-          <div>
-            <span className="invite-box__label">Invite code</span>
-            <span className="invite-box__code">{inviteCode || '••••••••'}</span>
+        {isOwner && pendingInviteUrl && (
+          <div className="invite-box">
+            <div className="invite-box__grow">
+              <span className="invite-box__label">Invitation link for {pendingInviteUrl.email}</span>
+              <input
+                id="invitation-link"
+                className="auth-input auth-input--code invite-box__input"
+                type="text"
+                readOnly
+                value={pendingInviteUrl.url}
+                onFocus={(e) => e.target.select()}
+              />
+            </div>
+            <div className="invite-box__actions">
+              <button
+                type="button"
+                className="btn-ghost"
+                onClick={() => {
+                  navigator.clipboard?.writeText(pendingInviteUrl.url).then(
+                    () => setNotice('Invitation link copied to clipboard.'),
+                    () => setError('Could not copy the invitation link.')
+                  );
+                }}
+              >
+                Copy
+              </button>
+              <button
+                type="button"
+                className="btn-ghost"
+                onClick={() => setPendingInviteUrl(null)}
+              >
+                Dismiss
+              </button>
+            </div>
           </div>
-          {inviteCode && (
-            <button
-              type="button"
-              className="btn-ghost"
-              onClick={() => {
-                navigator.clipboard?.writeText(inviteCode).then(
-                  () => setNotice('Invite code copied to clipboard.'),
-                  () => setError('Could not copy the invite code.')
-                );
-              }}
-            >
-              Copy
+        )}
+
+        {isOwner && (
+          <div className="invite-section">
+            <h2 className="section-title">Invitations</h2>
+            <button className="btn-ghost" type="button" onClick={() => setShowInviteForm(!showInviteForm)}>
+              {showInviteForm ? 'Cancel' : 'Invite member'}
             </button>
-          )}
-        </div>
+
+            {showInviteForm && (
+              <form onSubmit={handleCreateInvitation} className="invite-form">
+                <div className="auth-field">
+                  <label className="auth-label" htmlFor="invite-email">
+                    Email address
+                  </label>
+                  <input
+                    id="invite-email"
+                    className="auth-input"
+                    type="email"
+                    name="email"
+                    placeholder="member@example.com"
+                    value={inviteEmail}
+                    onChange={(e) => {
+                      setInviteEmail(e.target.value);
+                      setError('');
+                    }}
+                    required
+                    autoComplete="email"
+                  />
+                </div>
+                <button className="auth-submit" type="submit" disabled={sendingInvite}>
+                  {sendingInvite ? 'Sending...' : 'Send invitation'}
+                </button>
+              </form>
+            )}
+
+            {pendingInvitations.length > 0 && (
+              <div className="invitation-list">
+                <h3>Pending invitations</h3>
+                <ul>
+                  {pendingInvitations.map((inv) => (
+                    <li key={inv.id} className="invitation-item">
+                      <span className="invitation-email">{inv.email}</span>
+                      <span className="invitation-expires">Expires {new Date(inv.expiresAt).toLocaleString()}</span>
+                      <button
+                        type="button"
+                        className="btn-remove"
+                        onClick={() => handleRevoke(inv.id)}
+                      >
+                        Revoke
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+
+            {otherInvitations.length > 0 && (
+              <div className="invitation-list">
+                <h3>Invitation history</h3>
+                <ul>
+                  {otherInvitations.map((inv) => (
+                    <li key={inv.id} className="invitation-item">
+                      <span className="invitation-email">{inv.email}</span>
+                      <span className={`invitation-status status-${inv.status.toLowerCase()}`}>{inv.status}</span>
+                      {inv.acceptedAt && <span className="invitation-accepted">Accepted {new Date(inv.acceptedAt).toLocaleString()}</span>}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </div>
+        )}
 
         <h2 className="section-title">
           Members <span className="section-title__count">{members.length}</span>
@@ -106,10 +251,6 @@ const GroupPage = () => {
           onRemove={handleRemove}
           removingId={removingId}
         />
-
-        <button className="btn-danger" type="button" onClick={handleLeave} disabled={busy}>
-          {busy ? 'Leaving...' : 'Leave group'}
-        </button>
 
         <p className="auth-alt">
           <Link to="/home">Back to home</Link>

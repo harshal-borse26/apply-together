@@ -1,5 +1,12 @@
 import React from 'react';
 
+const formatJoinedDate = (value) => {
+  if (!value) return '—';
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return '—';
+  return date.toLocaleDateString();
+};
+
 const MembersList = ({ members, currentUserId, canRemove = false, onRemove, removingId = null }) => (
   <ul className="member-list">
     {members.map((member) => (
@@ -13,7 +20,7 @@ const MembersList = ({ members, currentUserId, canRemove = false, onRemove, remo
         </div>
         <span className={`role-chip role-chip--${member.role}`}>{member.role}</span>
         <span className="member-row__date">
-          Joined {new Date(member.createdAt).toLocaleDateString()}
+          Joined {formatJoinedDate(member.joinedAt)}
         </span>
         {canRemove && member.role !== 'owner' && member.id !== currentUserId && (
           <button

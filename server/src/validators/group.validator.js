@@ -1,5 +1,4 @@
 import { z } from 'zod';
-import { INVITE_CODE_PATTERN } from '../utils/inviteCode.js';
 
 export const createGroupSchema = z.object({
   name: z
@@ -9,14 +8,22 @@ export const createGroupSchema = z.object({
     .max(60, 'Group name must be at most 60 characters'),
 });
 
-export const joinGroupSchema = z.object({
-  inviteCode: z
-    .string({ error: 'Invite code is required' })
+export const createInvitationSchema = z.object({
+  email: z
+    .string({ error: 'Email is required' })
     .trim()
-    .toUpperCase()
-    .regex(INVITE_CODE_PATTERN, 'Invalid invite code format'),
+    .toLowerCase()
+    .email('Please provide a valid email address'),
 });
 
 export const memberIdSchema = z.object({
   userId: z.string().regex(/^[0-9a-fA-F]{24}$/, 'Invalid member id'),
+});
+
+export const invitationIdSchema = z.object({
+  id: z.string().regex(/^[0-9a-fA-F]{24}$/, 'Invalid invitation id'),
+});
+
+export const invitationTokenSchema = z.object({
+  token: z.string().min(1, 'Invitation token is required'),
 });

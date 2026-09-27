@@ -31,8 +31,6 @@ export const register = async (req, res, next) => {
       name,
       email,
       passwordHash,
-      groupId: null,
-      role: 'member',
     });
 
     return sendSuccess(res, {

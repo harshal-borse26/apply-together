@@ -9,7 +9,6 @@ export const GroupProvider = ({ children }) => {
   const [group, setGroup] = useState(null);
   const [members, setMembers] = useState([]);
   const [role, setRole] = useState(null);
-  const [inviteCode, setInviteCode] = useState(null);
   const [loading, setLoading] = useState(true);
   const initialised = useRef(false);
 
@@ -17,18 +16,16 @@ export const GroupProvider = ({ children }) => {
     setGroup(null);
     setMembers([]);
     setRole(null);
-    setInviteCode(null);
   }, []);
 
   const applyGroupState = useCallback((data = {}) => {
     setGroup(data.group ?? null);
     setMembers(data.members ?? []);
     setRole(data.role ?? null);
-    if (!data.group) setInviteCode(null);
   }, []);
 
   const refresh = useCallback(async () => {
-    if (!user?.groupId) {
+    if (!user) {
       clearGroup();
       return null;
     }
@@ -40,7 +37,7 @@ export const GroupProvider = ({ children }) => {
       clearGroup();
       return null;
     }
-  }, [user?.groupId, clearGroup, applyGroupState]);
+  }, [user, clearGroup, applyGroupState]);
 
   useEffect(() => {
     if (authLoading) return undefined;
@@ -68,8 +65,8 @@ export const GroupProvider = ({ children }) => {
   );
 
   const joinGroup = useCallback(
-    async (inviteCodeInput) => {
-      const res = await groupService.join({ inviteCode: inviteCodeInput });
+    async (token) => {
+      const res = await groupService.acceptInvitation(token);
       applyGroupState(res.data);
       await refreshUser();
       return res.data;
@@ -90,10 +87,19 @@ export const GroupProvider = ({ children }) => {
     return res.data;
   }, []);
 
-  const loadInvite = useCallback(async () => {
-    const res = await groupService.getInvite();
-    setInviteCode(res.data.inviteCode);
-    return res.data.inviteCode;
+  const loadInvitations = useCallback(async () => {
+    const res = await groupService.getInvitations();
+    return res.data.invitations;
+  }, []);
+
+  const createInvitation = useCallback(async (email) => {
+    const res = await groupService.createInvitation({ email });
+    return res.data.invitation;
+  }, []);
+
+  const revokeInvitation = useCallback(async (id) => {
+    const res = await groupService.revokeInvitation(id);
+    return res.data;
   }, []);
 
   const value = useMemo(
@@ -101,7 +107,6 @@ export const GroupProvider = ({ children }) => {
       group,
       members,
       role,
-      inviteCode,
       loading,
       hasGroup: !!group,
       isOwner: role === 'owner',
@@ -110,9 +115,24 @@ export const GroupProvider = ({ children }) => {
       joinGroup,
       leaveGroup,
       removeMember,
-      loadInvite,
+      loadInvitations,
+      createInvitation,
+      revokeInvitation,
     }),
-    [group, members, role, inviteCode, loading, refresh, createGroup, joinGroup, leaveGroup, removeMember, loadInvite]
+    [
+      group,
+      members,
+      role,
+      loading,
+      refresh,
+      createGroup,
+      joinGroup,
+      leaveGroup,
+      removeMember,
+      loadInvitations,
+      createInvitation,
+      revokeInvitation,
+    ]
   );
 
   return <GroupContext.Provider value={value}>{children}</GroupContext.Provider>;

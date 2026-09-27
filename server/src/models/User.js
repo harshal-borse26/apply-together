@@ -40,7 +40,8 @@ userSchema.methods.toSafeObject = function toSafeObject() {
     id: this._id.toString(),
     name: this.name,
     email: this.email,
-    // groupId removed - membership state managed via Membership collection
+    createdAt: this.createdAt,
+    updatedAt: this.updatedAt,
   };
 };
 

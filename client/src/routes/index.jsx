@@ -9,6 +9,12 @@ import RegisterPage from '../pages/auth/RegisterPage.jsx';
 import HomePage from '../pages/dashboard/HomePage.jsx';
 import GroupPage from '../pages/groups/GroupPage.jsx';
 import GroupSetupPage from '../pages/groups/GroupSetupPage.jsx';
+import OpportunitiesPage from '../pages/opportunities/OpportunitiesPage.jsx';
+import OpportunityDetailsPage from '../pages/opportunities/OpportunityDetailsPage.jsx';
+import CreateOpportunityPage from '../pages/opportunities/CreateOpportunityPage.jsx';
+import EditOpportunityPage from '../pages/opportunities/EditOpportunityPage.jsx';
+import MyApplicationsPage from '../pages/applications/MyApplicationsPage.jsx';
+import ResumesPage from '../pages/resumes/ResumesPage.jsx';
 
 const RootRedirect = () => {
   const { user, loading } = useAuth();
@@ -54,10 +60,58 @@ const router = createBrowserRouter([
     ),
   },
   {
+    path: '/my-applications',
+    element: (
+      <ProtectedRoute>
+        <MyApplicationsPage />
+      </ProtectedRoute>
+    ),
+  },
+  {
+    path: '/resumes',
+    element: (
+      <ProtectedRoute>
+        <ResumesPage />
+      </ProtectedRoute>
+    ),
+  },
+  {
     path: '/group/setup',
     element: (
       <ProtectedRoute>
         <GroupSetupPage />
+      </ProtectedRoute>
+    ),
+  },
+  {
+    path: '/group/:groupId/opportunities',
+    element: (
+      <ProtectedRoute>
+        <OpportunitiesPage />
+      </ProtectedRoute>
+    ),
+  },
+  {
+    path: '/group/:groupId/opportunities/new',
+    element: (
+      <ProtectedRoute>
+        <CreateOpportunityPage />
+      </ProtectedRoute>
+    ),
+  },
+  {
+    path: '/group/:groupId/opportunities/:opportunityId/edit',
+    element: (
+      <ProtectedRoute>
+        <EditOpportunityPage />
+      </ProtectedRoute>
+    ),
+  },
+  {
+    path: '/group/:groupId/opportunities/:opportunityId',
+    element: (
+      <ProtectedRoute>
+        <OpportunityDetailsPage />
       </ProtectedRoute>
     ),
   },

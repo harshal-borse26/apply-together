@@ -40,8 +40,11 @@ const invitationSchema = new mongoose.Schema(
   }
 );
 
-// Index to prevent duplicate pending invitations for same group + email
-invitationSchema.index({ groupId: 1, email: 1, status: 'PENDING' }, { unique: true });
+// Exactly one PENDING invitation per group + email (history rows stay allowed)
+invitationSchema.index(
+  { groupId: 1, email: 1 },
+  { unique: true, partialFilterExpression: { status: 'PENDING' } }
+);
 
 const Invitation = mongoose.model('Invitation', invitationSchema);
 

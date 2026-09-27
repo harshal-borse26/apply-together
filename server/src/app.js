@@ -6,6 +6,8 @@ import { env } from './config/env.js';
 import cookieParser from './middleware/cookieParser.js';
 import authRoutes from './routes/auth.routes.js';
 import groupRoutes from './routes/group.routes.js';
+import opportunityRoutes from './routes/opportunity.routes.js';
+import resumeRoutes from './routes/resume.routes.js';
 import { errorHandler, notFoundHandler } from './middleware/errorHandler.js';
 
 const app = express();
@@ -41,6 +43,8 @@ app.get('/api/health', (req, res) => {
 // Feature routes
 app.use('/api/auth', authRoutes);
 app.use('/api/groups', groupRoutes);
+app.use('/api/groups/:groupId/opportunities', opportunityRoutes);
+app.use('/api/resumes', resumeRoutes);
 
 // 404 Route handler
 app.use(notFoundHandler);
