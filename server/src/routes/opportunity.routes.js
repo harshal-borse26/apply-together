@@ -10,7 +10,18 @@ import {
   createOrUpdateApplication,
   getGroupApplicationStatuses,
 } from '../controllers/application.controller.js';
+import {
+  getEmailOptions,
+  getDraft,
+  saveDraft,
+  deleteDraft,
+  uploadDraftAttachment,
+  deleteDraftAttachment,
+  sendEmailApplication,
+  getSubmissions,
+} from '../controllers/emailApplication.controller.js';
 import { requireAuth } from '../middleware/auth.js';
+import { uploadDraftAttachmentFile } from '../middleware/upload.js';
 import validate from '../middleware/validate.js';
 import {
   createOpportunitySchema,
@@ -21,6 +32,16 @@ import {
   setApplicationStatusSchema,
   opportunityQuerySchema,
 } from '../validators/opportunity.validator.js';
+import {
+  emailOptionsParamsSchema,
+  emailOptionsQuerySchema,
+  draftParamsSchema,
+  saveDraftBodySchema,
+  deleteDraftAttachmentParamsSchema,
+  sendEmailParamsSchema,
+  sendEmailBodySchema,
+  submissionListParamsSchema,
+} from '../validators/emailApplication.validator.js';
 
 const router = Router({ mergeParams: true });
 
@@ -59,6 +80,60 @@ router.get(
   '/:opportunityId/applications',
   validate(applicationParamsSchema, 'params'),
   getGroupApplicationStatuses
+);
+
+// Phase 8 & Gmail Composer: Email application and draft workflow
+router.get(
+  '/:opportunityId/email-options',
+  validate(emailOptionsParamsSchema, 'params'),
+  validate(emailOptionsQuerySchema, 'query'),
+  getEmailOptions
+);
+
+// Application Drafts
+router.get(
+  '/:opportunityId/draft',
+  validate(draftParamsSchema, 'params'),
+  getDraft
+);
+
+router.put(
+  '/:opportunityId/draft',
+  validate(draftParamsSchema, 'params'),
+  validate(saveDraftBodySchema),
+  saveDraft
+);
+
+router.delete(
+  '/:opportunityId/draft',
+  validate(draftParamsSchema, 'params'),
+  deleteDraft
+);
+
+router.post(
+  '/:opportunityId/draft/attachments',
+  validate(draftParamsSchema, 'params'),
+  uploadDraftAttachmentFile,
+  uploadDraftAttachment
+);
+
+router.delete(
+  '/:opportunityId/draft/attachments/:publicId',
+  validate(deleteDraftAttachmentParamsSchema, 'params'),
+  deleteDraftAttachment
+);
+
+router.post(
+  '/:opportunityId/applications/send',
+  validate(sendEmailParamsSchema, 'params'),
+  validate(sendEmailBodySchema),
+  sendEmailApplication
+);
+
+router.get(
+  '/:opportunityId/applications/submissions',
+  validate(submissionListParamsSchema, 'params'),
+  getSubmissions
 );
 
 export default router;

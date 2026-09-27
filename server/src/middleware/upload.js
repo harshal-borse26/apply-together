@@ -88,3 +88,68 @@ export const uploadResumeFile = (req, res, next) => {
 };
 
 export default uploadResumeFile;
+
+export const MAX_ATTACHMENT_BYTES = 10 * 1024 * 1024;
+export const ATTACHMENT_FIELD_NAME = 'file';
+
+const draftAttachmentFilter = (req, file, cb) => {
+  const extension = path.extname(file.originalname || '').toLowerCase().replace('.', '');
+  const disallowed = new Set([
+    'exe', 'bat', 'cmd', 'sh', 'js', 'mjs', 'vbs', 'html', 'htm', 'svg', 'php', 'jar', 'com', 'scr', 'msi', 'dll', 'bin'
+  ]);
+
+  if (disallowed.has(extension)) {
+    return cb(
+      new ApiError(400, `Files with extension .${extension} are not allowed for security reasons.`)
+    );
+  }
+
+  const allowedMimes = new Set([
+    'application/pdf',
+    'application/msword',
+    'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+    'text/plain',
+    'application/rtf',
+    'image/png',
+    'image/jpeg',
+    'text/csv',
+    'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    'application/zip',
+  ]);
+
+  if (!allowedMimes.has(file.mimetype)) {
+    return cb(
+      new ApiError(400, `File type "${file.mimetype}" is not supported. Please upload a PDF, Office document, image, or text file.`)
+    );
+  }
+
+  return cb(null, true);
+};
+
+const draftAttachmentUploader = multer({
+  storage,
+  limits: {
+    fileSize: MAX_ATTACHMENT_BYTES,
+    files: 1,
+  },
+  fileFilter: draftAttachmentFilter,
+});
+
+export const uploadDraftAttachmentFile = (req, res, next) => {
+  draftAttachmentUploader.single(ATTACHMENT_FIELD_NAME)(req, res, (error) => {
+    if (!error) return next();
+
+    if (error instanceof multer.MulterError) {
+      if (error.code === 'LIMIT_FILE_SIZE') {
+        return next(new ApiError(400, 'Attachment file exceeds the 10 MB limit.'));
+      }
+      if (error.code === 'LIMIT_FILE_COUNT') {
+        return next(new ApiError(400, 'Upload a single file per request.'));
+      }
+      return next(new ApiError(400, error.message));
+    }
+
+    return next(error);
+  });
+};
+

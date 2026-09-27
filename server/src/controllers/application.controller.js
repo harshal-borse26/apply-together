@@ -1,4 +1,5 @@
 import Application from '../models/Application.js';
+import ApplicationSubmission from '../models/ApplicationSubmission.js';
 import Opportunity from '../models/Opportunity.js';
 import Membership from '../models/Membership.js';
 import User from '../models/User.js';
@@ -143,6 +144,11 @@ export const getMyApplications = async (req, res, next) => {
       });
       if (!isMember) return null; // skip applications from groups user no longer belongs to
 
+      const latestSub = await ApplicationSubmission.findOne({
+        applicationId: app._id,
+        applicantId,
+      }).sort({ createdAt: -1 });
+
       return {
         id: app._id,
         opportunityId: opp._id,
@@ -155,6 +161,18 @@ export const getMyApplications = async (req, res, next) => {
         submittedBy: app.submittedBy,
         groupId: opp.groupId,
         applicantName: app.applicantId?.name || null,
+        latestSubmission: latestSub
+          ? {
+              id: String(latestSub._id),
+              status: latestSub.status,
+              sentAt: latestSub.sentAt,
+              senderEmail: latestSub.senderEmail,
+              recipientEmail: latestSub.recipientEmail,
+              subject: latestSub.subject,
+              resumeFilename: latestSub.resumeFilename,
+              failureCode: latestSub.failureCode,
+            }
+          : null,
       };
     }));
 

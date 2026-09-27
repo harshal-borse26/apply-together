@@ -154,7 +154,28 @@ const MyApplicationsPage = () => {
                           </span>
                         )}
                       </span>
+                      {app.applicationType === 'EMAIL' && (
+                        <span className="my-application__type-tag">
+                          ✉ Email
+                        </span>
+                      )}
                     </div>
+                    {app.latestSubmission && (
+                      <div className="my-application__submission-info">
+                        <span className={`submission-pill submission-pill--${app.latestSubmission.status.toLowerCase()}`}>
+                          {app.latestSubmission.status === 'SENT' && '✓ Sent via Gmail'}
+                          {app.latestSubmission.status === 'UNKNOWN' && '⚠ Uncertain outcome'}
+                          {app.latestSubmission.status === 'FAILED' && '✕ Send failed'}
+                          {app.latestSubmission.status === 'SENDING' && 'Sending...'}
+                          {app.latestSubmission.status === 'PREPARING' && 'Preparing...'}
+                        </span>
+                        <span className="my-application__submission-text">
+                          {app.latestSubmission.resumeFilename && `Resume: ${app.latestSubmission.resumeFilename}`}
+                          {app.latestSubmission.status === 'UNKNOWN' && ' — check Gmail Sent folder'}
+                          {app.latestSubmission.status === 'FAILED' && app.latestSubmission.failureCode && ` (${app.latestSubmission.failureCode})`}
+                        </span>
+                      </div>
+                    )}
                   </div>
                   <span className={`application-badge application-badge--${app.status.toLowerCase()}`}>
                     {getApplicationStatusLabel(app.status)}

@@ -3,6 +3,8 @@ import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
 import ActiveGroupGuard from '../../components/common/ActiveGroupGuard.jsx';
 import SessionLoading from '../../components/common/SessionLoading.jsx';
 import ApplicationStatusSection from '../../components/application/ApplicationStatusSection.jsx';
+import EmailComposer from '../../components/application/EmailComposer.jsx';
+import SubmissionHistory from '../../components/application/SubmissionHistory.jsx';
 import { useOpportunity } from '../../context/OpportunityContext.jsx';
 import { getApiErrorMessage } from '../../utils/apiError.js';
 import {
@@ -27,6 +29,8 @@ const OpportunityDetailsContent = () => {
 
   const [actionError, setActionError] = useState('');
   const [deleting, setDeleting] = useState(false);
+  const [showEmailComposer, setShowEmailComposer] = useState(false);
+  const [refreshKey, setRefreshKey] = useState(0);
 
   useEffect(() => {
     fetchOpportunity(opportunityId);
@@ -177,18 +181,50 @@ const OpportunityDetailsContent = () => {
                 <p className="detail-description">{opportunity.applicationUrl}</p>
               </>
             ) : (
-              <>
-                <a className="detail-value link" href={`mailto:${opportunity.recruiterEmail}`}>
-                  {opportunity.recruiterEmail}
-                </a>
+              <div className="email-apply-card">
                 <p className="detail-description">
-                  Send your application to this email address.
+                  Recruiter contact:{' '}
+                  <a className="detail-value link" href={`mailto:${opportunity.recruiterEmail}`}>
+                    {opportunity.recruiterEmail}
+                  </a>
                 </p>
-              </>
+                <button
+                  type="button"
+                  className="auth-submit email-apply-btn"
+                  id="apply-by-email-btn"
+                  onClick={() => setShowEmailComposer(true)}
+                >
+                  ✉ Apply by Email
+                </button>
+              </div>
             )}
           </div>
 
-          <ApplicationStatusSection groupId={groupId} opportunityId={opportunityId} />
+          {opportunity.applicationType === 'EMAIL' && showEmailComposer && (
+            <EmailComposer
+              groupId={groupId}
+              opportunityId={opportunityId}
+              opportunity={opportunity}
+              onClose={() => setShowEmailComposer(false)}
+              onStatusChange={() => {
+                setRefreshKey((k) => k + 1);
+              }}
+            />
+          )}
+
+          <ApplicationStatusSection
+            key={`status-${refreshKey}`}
+            groupId={groupId}
+            opportunityId={opportunityId}
+          />
+
+          {opportunity.applicationType === 'EMAIL' && (
+            <SubmissionHistory
+              groupId={groupId}
+              opportunityId={opportunityId}
+              refreshTrigger={refreshKey}
+            />
+          )}
 
           <div className="detail-actions">
             <Link className="btn-ghost" to={opportunityPaths.list(groupId)}>

@@ -16,8 +16,42 @@ import { ApiError } from '../utils/ApiError.js';
  */
 
 const RESUME_FOLDER = 'applytogether/resumes';
+const DRAFT_ATTACHMENT_FOLDER = 'applytogether/draft-attachments';
 const DOWNLOAD_TTL_SECONDS = 300; // ~5 minutes
 const FETCH_TIMEOUT_MS = 15000;
+
+export const ALLOWED_ATTACHMENT_MIMES = new Set([
+  'application/pdf',
+  'application/msword',
+  'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  'text/plain',
+  'application/rtf',
+  'image/png',
+  'image/jpeg',
+  'text/csv',
+  'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  'application/zip',
+]);
+
+export const DISALLOWED_EXTENSIONS = new Set([
+  'exe', 'bat', 'cmd', 'sh', 'js', 'mjs', 'vbs', 'html', 'htm', 'svg', 'php', 'jar', 'com', 'scr', 'msi', 'dll', 'bin'
+]);
+
+export const validateAttachmentFile = (filename, mimetype, size) => {
+  if (!filename || typeof filename !== 'string') {
+    throw new ApiError(400, 'Invalid attachment filename');
+  }
+  const ext = filename.split('.').pop()?.toLowerCase() || '';
+  if (DISALLOWED_EXTENSIONS.has(ext)) {
+    throw new ApiError(400, `Files with extension .${ext} are not allowed for security reasons`);
+  }
+  if (!ALLOWED_ATTACHMENT_MIMES.has(mimetype)) {
+    throw new ApiError(400, `File type "${mimetype}" is not supported. Please upload a PDF, Office document, image, or text file.`);
+  }
+  if (size > 10 * 1024 * 1024) {
+    throw new ApiError(400, 'Attachment file size exceeds 10 MB limit');
+  }
+};
 
 const NOT_CONFIGURED_MESSAGE =
   'Resume storage is not configured. Set CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY and CLOUDINARY_API_SECRET on the server.';
@@ -116,13 +150,13 @@ export const cloudinaryService = {
    * Computed locally (no network); `expires_at` makes it valid for ~5 minutes.
    * The URL must only ever be used server-side.
    */
-  createSignedDownloadUrl({ publicId }) {
+  createSignedDownloadUrl({ publicId, format = 'pdf' }) {
     assertConfigured();
 
     // Raw assets keep the extension in their public id (the upload result is
     // e.g. `<id>.pdf`), so the id must be signed exactly as stored: stripping
     // the extension makes the download lookup 404.
-    return cloudinary.utils.private_download_url(publicId, 'pdf', {
+    return cloudinary.utils.private_download_url(publicId, format, {
       resource_type: 'raw',
       type: 'authenticated',
       expires_at: Math.floor(Date.now() / 1000) + DOWNLOAD_TTL_SECONDS,
@@ -156,8 +190,61 @@ export const cloudinaryService = {
 
   /** Resolve a resume to its bytes through a short-lived signed URL. */
   async downloadPdf(resume) {
-    const url = this.createSignedDownloadUrl({ publicId: resume.publicId });
+    const url = this.createSignedDownloadUrl({ publicId: resume.publicId, format: 'pdf' });
     return this.fetchSignedUrl(url);
+  },
+
+  /**
+   * Upload a staged draft attachment under applytogether/draft-attachments/<userId>/<random-id>.
+   * Returns only metadata - never a public URL.
+   */
+  async uploadDraftAttachment({ userId, buffer, filename, mimetype }) {
+    assertConfigured();
+    validateAttachmentFile(filename, mimetype, buffer.length);
+
+    const ext = filename.split('.').pop()?.toLowerCase() || 'bin';
+    const randomId = crypto.randomBytes(16).toString('hex');
+
+    let result;
+    try {
+      result = await uploadBuffer(buffer, {
+        folder: `${DRAFT_ATTACHMENT_FOLDER}/${userId}`,
+        public_id: randomId,
+        resource_type: 'raw',
+        type: 'authenticated',
+        format: ext,
+        overwrite: false,
+        unique_filename: false,
+        use_filename: false,
+      });
+    } catch (error) {
+      throw storageError(error, 'The draft attachment could not be uploaded.');
+    }
+
+    if (!result?.public_id) {
+      throw new ApiError(502, 'Attachment storage did not return a usable asset id.');
+    }
+
+    return {
+      publicId: result.public_id,
+      bytes: Number.isFinite(result.bytes) ? result.bytes : buffer.length,
+      format: result.format || ext,
+      filename: filename.replace(/[\r\n]/g, '_'),
+      mimetype,
+    };
+  },
+
+  /**
+   * Resolve a staged draft attachment to its bytes through a signed URL.
+   */
+  async downloadAttachment({ publicId, format, fallbackContentType = 'application/octet-stream' }) {
+    const effectiveFormat = format || publicId.split('.').pop() || 'bin';
+    const url = this.createSignedDownloadUrl({ publicId, format: effectiveFormat });
+    const file = await this.fetchSignedUrl(url);
+    return {
+      buffer: file.buffer,
+      contentType: file.contentType || fallbackContentType,
+    };
   },
 
   /**

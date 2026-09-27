@@ -18,6 +18,11 @@ export const applicationService = {
     api.get(`/groups/${groupId}/opportunities/${opportunityId}/applications`).then((res) => res.data),
 
   getMy: () => api.get('/groups/me/applications').then((res) => res.data),
+
+  getSubmissions: (groupId, opportunityId) =>
+    api
+      .get(`/groups/${groupId}/opportunities/${opportunityId}/applications/submissions`)
+      .then((res) => res.data),
 };
 
 export default applicationService;
