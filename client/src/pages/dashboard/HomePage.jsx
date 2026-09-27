@@ -43,6 +43,9 @@ const HomePage = () => {
               <Link className="btn-ghost" to="/resumes">
                 Resumes
               </Link>
+              <Link className="btn-ghost" to="/settings/gmail">
+                Gmail Settings
+              </Link>
               <Link className="auth-submit" to={`/group/${group.id}/opportunities`}>
                 View Opportunities
               </Link>
@@ -62,6 +65,9 @@ const HomePage = () => {
               </Link>
               <Link className="btn-ghost home-cta__btn" to="/resumes">
                 Resumes
+              </Link>
+              <Link className="btn-ghost home-cta__btn" to="/settings/gmail">
+                Gmail Settings
               </Link>
             </div>
           </div>

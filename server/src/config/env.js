@@ -20,6 +20,20 @@ const envSchema = z.object({
   CLOUDINARY_CLOUD_NAME: z.string().optional().default(''),
   CLOUDINARY_API_KEY: z.string().optional().default(''),
   CLOUDINARY_API_SECRET: z.string().optional().default(''),
+  // Gmail OAuth (Phase 7) – all optional. Missing values return 503 from Gmail
+  // endpoints and the rest of the application keeps running.
+  GOOGLE_CLIENT_ID: z.string().optional().default(''),
+  GOOGLE_CLIENT_SECRET: z.string().optional().default(''),
+  GOOGLE_REDIRECT_URI: z.string().optional().default(''),
+  // Must be exactly 64 hex characters (32 bytes) when provided.
+  GOOGLE_TOKEN_ENCRYPTION_KEY: z
+    .string()
+    .optional()
+    .default('')
+    .refine(
+      (v) => v === '' || /^[0-9a-fA-F]{64}$/.test(v),
+      'GOOGLE_TOKEN_ENCRYPTION_KEY must be exactly 64 hexadecimal characters or empty'
+    ),
 });
 
 const parsedEnv = envSchema.safeParse(process.env);

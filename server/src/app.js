@@ -8,6 +8,7 @@ import authRoutes from './routes/auth.routes.js';
 import groupRoutes from './routes/group.routes.js';
 import opportunityRoutes from './routes/opportunity.routes.js';
 import resumeRoutes from './routes/resume.routes.js';
+import gmailRoutes from './routes/gmail.routes.js';
 import { errorHandler, notFoundHandler } from './middleware/errorHandler.js';
 
 const app = express();
@@ -45,6 +46,7 @@ app.use('/api/auth', authRoutes);
 app.use('/api/groups', groupRoutes);
 app.use('/api/groups/:groupId/opportunities', opportunityRoutes);
 app.use('/api/resumes', resumeRoutes);
+app.use('/api/gmail', gmailRoutes);
 
 // 404 Route handler
 app.use(notFoundHandler);

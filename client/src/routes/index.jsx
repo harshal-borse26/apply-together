@@ -15,6 +15,7 @@ import CreateOpportunityPage from '../pages/opportunities/CreateOpportunityPage.
 import EditOpportunityPage from '../pages/opportunities/EditOpportunityPage.jsx';
 import MyApplicationsPage from '../pages/applications/MyApplicationsPage.jsx';
 import ResumesPage from '../pages/resumes/ResumesPage.jsx';
+import GmailSettingsPage from '../pages/settings/GmailSettingsPage.jsx';
 
 const RootRedirect = () => {
   const { user, loading } = useAuth();
@@ -112,6 +113,14 @@ const router = createBrowserRouter([
     element: (
       <ProtectedRoute>
         <OpportunityDetailsPage />
+      </ProtectedRoute>
+    ),
+  },
+  {
+    path: '/settings/gmail',
+    element: (
+      <ProtectedRoute>
+        <GmailSettingsPage />
       </ProtectedRoute>
     ),
   },
