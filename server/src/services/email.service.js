@@ -13,7 +13,8 @@
  *   - No attachment URL or token is ever exposed to the client.
  */
 import { google } from 'googleapis';
-import MailComposer from 'nodemailer/lib/mail-composer/index.js';
+import nodemailer from 'nodemailer';
+import MailComposer from 'nodemailer/lib/mail-composer';
 import { createOAuthClient } from '../config/google.js';
 import { decrypt } from '../utils/crypto.js';
 
