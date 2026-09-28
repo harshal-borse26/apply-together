@@ -3,9 +3,16 @@ import { z } from 'zod';
 
 dotenv.config();
 
-// Backwards compatibility: accept the legacy MONGO_URI name as well.
-if (!process.env.MONGODB_URI && process.env.MONGO_URI) {
-  process.env.MONGODB_URI = process.env.MONGO_URI;
+// Backwards compatibility & normalization: accept legacy names and strip accidental prefixes.
+if (!process.env.MONGODB_URI) {
+  if (process.env.MONGO_URI) {
+    process.env.MONGODB_URI = process.env.MONGO_URI;
+  } else if (process.env.MONGO_DB) {
+    process.env.MONGODB_URI = process.env.MONGO_DB;
+  }
+}
+if (process.env.MONGODB_URI && /^MONGO_DB=/i.test(process.env.MONGODB_URI)) {
+  process.env.MONGODB_URI = process.env.MONGODB_URI.replace(/^MONGO_DB=/i, '').trim();
 }
 
 const envSchema = z.object({
@@ -34,6 +41,8 @@ const envSchema = z.object({
       (v) => v === '' || /^[0-9a-fA-F]{64}$/.test(v),
       'GOOGLE_TOKEN_ENCRYPTION_KEY must be exactly 64 hexadecimal characters or empty'
     ),
+  // Public application URL for open-tracking pixel generation (Phase 9)
+  PUBLIC_APP_URL: z.string().optional().default(''),
 });
 
 const parsedEnv = envSchema.safeParse(process.env);

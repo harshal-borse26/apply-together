@@ -121,6 +121,9 @@ export const EmailComposer = ({
   const [attachmentError, setAttachmentError] = useState('');
   const fileInputRef = useRef(null);
 
+  // Open Tracking (Phase 9)
+  const [trackingEnabled, setTrackingEnabled] = useState(false);
+
   // Draft Auto-save state
   const [draftStatus, setDraftStatus] = useState(DRAFT_STATUS.IDLE);
   const [isDraftLoaded, setIsDraftLoaded] = useState(false);
@@ -217,6 +220,9 @@ export const EmailComposer = ({
           setMessageHtml(savedDraft.bodyHtml || '');
           setMessageText(savedDraft.bodyText || '');
           setStagedAttachments(savedDraft.attachments || []);
+          if (typeof savedDraft.trackingEnabled === 'boolean') {
+            setTrackingEnabled(savedDraft.trackingEnabled);
+          }
           setDraftStatus(DRAFT_STATUS.SAVED);
           setIsDraftLoaded(true);
           return;
@@ -319,6 +325,7 @@ export const EmailComposer = ({
           subject: subject.trim(),
           bodyHtml: messageHtml,
           bodyText: messageText,
+          trackingEnabled: Boolean(trackingEnabled),
         });
 
         setDraftStatus(DRAFT_STATUS.SAVED);
@@ -341,6 +348,7 @@ export const EmailComposer = ({
       subject,
       messageHtml,
       messageText,
+      trackingEnabled,
     ]
   );
 
@@ -371,6 +379,7 @@ export const EmailComposer = ({
     selectedConnectionId,
     selectedResumeId,
     isResumeAttached,
+    trackingEnabled,
     performSaveDraft,
   ]);
 
@@ -391,8 +400,8 @@ export const EmailComposer = ({
         if (DISALLOWED_EXTENSIONS.has(ext)) {
           throw new Error(`"${file.name}": Files with .${ext} extension are not allowed for security reasons.`);
         }
-        if (file.size > 10 * 1024 * 1024) {
-          throw new Error(`"${file.name}" exceeds the 10 MB limit.`);
+        if (file.size > 4 * 1024 * 1024) {
+          throw new Error(`"${file.name}" exceeds the 4 MB limit.`);
         }
 
         const currentBytes =
@@ -563,6 +572,7 @@ export const EmailComposer = ({
         text: messageText,
         html: messageHtml,
         stagedAttachmentIds: stagedAttachments.map((a) => a.publicId),
+        trackingEnabled: Boolean(trackingEnabled),
       });
 
       setSendResult(result);
@@ -867,6 +877,26 @@ export const EmailComposer = ({
                     )}
                   </div>
                 </div>
+                <div className="email-preview__row">
+                  <span className="email-preview__label">Email Tracking</span>
+                  <div className="email-preview__value">
+                    {!emailOptions?.isTrackingConfigured ? (
+                      <span style={{ color: '#94a3b8' }}>
+                        Unavailable in local/unconfigured environment (requires public HTTPS domain)
+                      </span>
+                    ) : trackingEnabled && (isSelf || selectedConnection?.allowOpenTracking) ? (
+                      <span style={{ color: '#10b981', fontWeight: 500 }}>
+                        ✓ Track email opens (approximate) — 1x1 transparent tracking pixel will be attached to HTML body.
+                      </span>
+                    ) : trackingEnabled && !(isSelf || selectedConnection?.allowOpenTracking) ? (
+                      <span style={{ color: '#f59e0b', fontWeight: 500 }}>
+                        ⚠️ Blocked — Applicant has not granted open tracking permission for this delegation. Email will send without tracking.
+                      </span>
+                    ) : (
+                      <span style={{ color: '#94a3b8' }}>Disabled (not tracked)</span>
+                    )}
+                  </div>
+                </div>
               </div>
             </div>
           )}
@@ -1095,6 +1125,38 @@ export const EmailComposer = ({
                     <div className="loading-spinner loading-spinner-sm" />
                     <span>Uploading attachment...</span>
                   </div>
+                )}
+              </div>
+
+              {/* Open Tracking Control (Phase 9) */}
+              <div className="gmail-tracking-control">
+                <label className="gmail-tracking-label" htmlFor="gmail-track-opens-checkbox">
+                  <input
+                    type="checkbox"
+                    id="gmail-track-opens-checkbox"
+                    checked={trackingEnabled && Boolean(emailOptions?.isTrackingConfigured)}
+                    disabled={!emailOptions?.isTrackingConfigured}
+                    onChange={(e) => setTrackingEnabled(e.target.checked)}
+                  />
+                  <span className="gmail-tracking-text">
+                    Track email opens (approximate)
+                  </span>
+                </label>
+                {!emailOptions?.isTrackingConfigured ? (
+                  <p className="gmail-tracking-warning" style={{ color: '#94a3b8' }}>
+                    ℹ️ Open tracking is unavailable in this environment because a public HTTPS application URL (PUBLIC_APP_URL) is not configured.
+                  </p>
+                ) : (
+                  <>
+                    <p className="gmail-tracking-disclaimer">
+                      An image request may indicate an open, but cannot prove that the recruiter read the email (images may be blocked, pre-fetched by email clients, or previewed).
+                    </p>
+                    {!isSelf && !selectedConnection?.allowOpenTracking && (
+                      <p className="gmail-tracking-warning">
+                        ⚠️ Open tracking is not permitted for this delegated Gmail account. The applicant can enable tracking permission in Settings → Gmail. Sending will proceed without tracking.
+                      </p>
+                    )}
+                  </>
                 )}
               </div>
             </>

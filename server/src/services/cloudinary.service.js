@@ -48,8 +48,8 @@ export const validateAttachmentFile = (filename, mimetype, size) => {
   if (!ALLOWED_ATTACHMENT_MIMES.has(mimetype)) {
     throw new ApiError(400, `File type "${mimetype}" is not supported. Please upload a PDF, Office document, image, or text file.`);
   }
-  if (size > 10 * 1024 * 1024) {
-    throw new ApiError(400, 'Attachment file size exceeds 10 MB limit');
+  if (size > 4 * 1024 * 1024) {
+    throw new ApiError(400, 'Attachment file size exceeds 4 MB limit (10 MB maximum exceeded)');
   }
 };
 

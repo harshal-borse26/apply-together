@@ -33,6 +33,11 @@ const gmailDelegationSchema = new mongoose.Schema(
       type: Boolean,
       default: false,
     },
+    // Explicit permission for open-tracking on delegated sends (Phase 9)
+    allowOpenTracking: {
+      type: Boolean,
+      default: false,
+    },
     grantedAt: {
       type: Date,
       default: null,

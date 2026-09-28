@@ -99,6 +99,16 @@ export const emailApplicationService = {
         `/groups/${groupId}/opportunities/${opportunityId}/draft/attachments/${encodeURIComponent(publicId)}`
       )
       .then((res) => res.data),
+
+  /**
+   * Disable future open tracking for an application submission.
+   */
+  disableTracking: (groupId, opportunityId, submissionId) =>
+    api
+      .patch(
+        `/groups/${groupId}/opportunities/${opportunityId}/applications/submissions/${submissionId}/disable-tracking`
+      )
+      .then((res) => res.data),
 };
 
 export default emailApplicationService;

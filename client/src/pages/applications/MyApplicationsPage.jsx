@@ -169,6 +169,22 @@ const MyApplicationsPage = () => {
                           {app.latestSubmission.status === 'SENDING' && 'Sending...'}
                           {app.latestSubmission.status === 'PREPARING' && 'Preparing...'}
                         </span>
+                        {app.latestSubmission.trackingStatus && (
+                          <span
+                            className={`submission-pill submission-pill--tracking-${app.latestSubmission.trackingStatus.toLowerCase()}`}
+                            title={
+                              app.latestSubmission.trackingStatus === 'OPEN_DETECTED'
+                                ? `Open detected at ${app.latestSubmission.firstOpenDetectedAt ? new Date(app.latestSubmission.firstOpenDetectedAt).toLocaleString() : ''} (an email client or image proxy may have fetched the image automatically)`
+                                : app.latestSubmission.trackingStatus === 'NO_OPEN_DETECTED'
+                                ? 'No open detected (images may be blocked or not requested)'
+                                : 'Tracking was disabled'
+                            }
+                          >
+                            {app.latestSubmission.trackingStatus === 'OPEN_DETECTED' && '👁 Open detected'}
+                            {app.latestSubmission.trackingStatus === 'NO_OPEN_DETECTED' && '○ No open detected'}
+                            {app.latestSubmission.trackingStatus === 'NOT_TRACKED' && '— Not tracked'}
+                          </span>
+                        )}
                         <span className="my-application__submission-text">
                           {app.latestSubmission.resumeFilename && `Resume: ${app.latestSubmission.resumeFilename}`}
                           {app.latestSubmission.status === 'UNKNOWN' && ' — check Gmail Sent folder'}

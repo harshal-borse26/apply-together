@@ -30,10 +30,12 @@ export const gmailService = {
    * @param {string} connectionId
    * @param {string} groupId
    * @param {boolean} enabled
+   * @param {boolean} [allowOpenTracking]
    */
-  setDelegation: (connectionId, groupId, enabled) =>
+  setDelegation: (connectionId, groupId, enabled, allowOpenTracking) =>
     api.patch(`/gmail/connections/${connectionId}/groups/${groupId}/delegation`, {
       enabled,
+      ...(typeof allowOpenTracking === 'boolean' ? { allowOpenTracking } : {}),
     }),
 
   /**

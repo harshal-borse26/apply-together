@@ -1,5 +1,5 @@
 import Application from '../models/Application.js';
-import ApplicationSubmission from '../models/ApplicationSubmission.js';
+import ApplicationSubmission, { getTrackingStatus } from '../models/ApplicationSubmission.js';
 import Opportunity from '../models/Opportunity.js';
 import Membership from '../models/Membership.js';
 import User from '../models/User.js';
@@ -171,6 +171,10 @@ export const getMyApplications = async (req, res, next) => {
               subject: latestSub.subject,
               resumeFilename: latestSub.resumeFilename,
               failureCode: latestSub.failureCode,
+              trackingEnabled: Boolean(latestSub.trackingEnabled),
+              trackingStatus: getTrackingStatus(latestSub),
+              firstOpenDetectedAt: latestSub.firstOpenDetectedAt || null,
+              trackingExpiresAt: latestSub.trackingExpiresAt || null,
             }
           : null,
       };

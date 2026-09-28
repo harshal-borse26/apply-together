@@ -24,6 +24,22 @@ export const SUBMISSION_STATUS = {
   UNKNOWN: 'UNKNOWN',
 };
 
+export const TRACKING_STATUS = {
+  NOT_TRACKED: 'NOT_TRACKED',
+  NO_OPEN_DETECTED: 'NO_OPEN_DETECTED',
+  OPEN_DETECTED: 'OPEN_DETECTED',
+};
+
+export const getTrackingStatus = (sub) => {
+  if (sub?.firstOpenDetectedAt) {
+    return TRACKING_STATUS.OPEN_DETECTED;
+  }
+  if (!sub?.trackingEnabled) {
+    return TRACKING_STATUS.NOT_TRACKED;
+  }
+  return TRACKING_STATUS.NO_OPEN_DETECTED;
+};
+
 const applicationSubmissionSchema = new mongoose.Schema(
   {
     groupId: {
@@ -116,6 +132,24 @@ const applicationSubmissionSchema = new mongoose.Schema(
       default: null,
       maxlength: 200,
     },
+    // Open tracking (Phase 9)
+    trackingEnabled: {
+      type: Boolean,
+      default: false,
+    },
+    trackingTokenHash: {
+      type: String,
+      default: null,
+      select: false, // Never expose raw or hashed tokens by default
+    },
+    firstOpenDetectedAt: {
+      type: Date,
+      default: null,
+    },
+    trackingExpiresAt: {
+      type: Date,
+      default: null,
+    },
   },
   {
     timestamps: true,
@@ -125,6 +159,12 @@ const applicationSubmissionSchema = new mongoose.Schema(
 // Unique idempotency key – repeated requests with the same key return the
 // existing result instead of sending again.
 applicationSubmissionSchema.index({ idempotencyKey: 1 }, { unique: true });
+
+// Sparse index on trackingTokenHash for fast lookup of public pixel requests
+applicationSubmissionSchema.index(
+  { trackingTokenHash: 1 },
+  { sparse: true }
+);
 
 // Concurrency lock: at most one SENDING or PREPARING submission per
 // (applicant, opportunity) pair. This prevents two concurrent requests from

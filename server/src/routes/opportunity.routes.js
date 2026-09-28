@@ -19,6 +19,7 @@ import {
   deleteDraftAttachment,
   sendEmailApplication,
   getSubmissions,
+  disableTracking,
 } from '../controllers/emailApplication.controller.js';
 import { requireAuth } from '../middleware/auth.js';
 import { uploadDraftAttachmentFile } from '../middleware/upload.js';
@@ -41,6 +42,7 @@ import {
   sendEmailParamsSchema,
   sendEmailBodySchema,
   submissionListParamsSchema,
+  disableTrackingParamsSchema,
 } from '../validators/emailApplication.validator.js';
 
 const router = Router({ mergeParams: true });
@@ -134,6 +136,12 @@ router.get(
   '/:opportunityId/applications/submissions',
   validate(submissionListParamsSchema, 'params'),
   getSubmissions
+);
+
+router.patch(
+  '/:opportunityId/applications/submissions/:submissionId/disable-tracking',
+  validate(disableTrackingParamsSchema, 'params'),
+  disableTracking
 );
 
 export default router;

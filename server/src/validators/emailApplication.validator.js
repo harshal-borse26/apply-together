@@ -53,6 +53,7 @@ export const saveDraftBodySchema = z.object({
     .default(''),
   bodyHtml: z.string().max(50000, 'HTML body too long').optional().default(''),
   bodyText: z.string().max(20000, 'Plain text body too long').optional().default(''),
+  trackingEnabled: z.boolean().optional().default(false),
 });
 
 export const deleteDraftAttachmentParamsSchema = z.object({
@@ -87,6 +88,7 @@ export const sendEmailBodySchema = z
     text: z.string().max(10000, 'Message must be at most 10,000 characters').optional(),
     html: z.string().max(50000, 'HTML message must be at most 50,000 characters').optional(),
     stagedAttachmentIds: z.array(z.string()).optional().default([]),
+    trackingEnabled: z.boolean().optional().default(false),
   })
   .refine(
     (data) => Boolean(data.recipientEmail || (data.to && data.to.length > 0)),
@@ -113,4 +115,13 @@ export const sendEmailBodySchema = z
 export const submissionListParamsSchema = z.object({
   groupId: objectIdField,
   opportunityId: objectIdField,
+});
+
+/**
+ * PATCH /api/groups/:groupId/opportunities/:opportunityId/applications/submissions/:submissionId/disable-tracking
+ */
+export const disableTrackingParamsSchema = z.object({
+  groupId: objectIdField,
+  opportunityId: objectIdField,
+  submissionId: objectIdField,
 });

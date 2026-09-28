@@ -3221,3 +3221,175 @@ a {
   }
 }
 
+/* ────────────────────────────────────────────────────────────────────────────
+ * Phase 9: Open Tracking & Email Activity Styles
+ * ──────────────────────────────────────────────────────────────────────────── */
+
+.gmail-tracking-control {
+  margin-top: 0.75rem;
+  padding: 0.75rem 1rem;
+  background: rgba(15, 23, 42, 0.45);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: var(--radius-sm);
+}
+
+.gmail-tracking-label {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.85rem;
+  font-weight: 500;
+  color: #e2e8f0;
+  cursor: pointer;
+  user-select: none;
+}
+
+.gmail-tracking-label input[type="checkbox"] {
+  width: 1rem;
+  height: 1rem;
+  accent-color: #6366f1;
+  cursor: pointer;
+}
+
+.gmail-tracking-text {
+  letter-spacing: -0.01em;
+}
+
+.gmail-tracking-disclaimer {
+  margin: 0.35rem 0 0 1.5rem;
+  font-size: 0.75rem;
+  line-height: 1.4;
+  color: #94a3b8;
+}
+
+.gmail-tracking-warning {
+  margin: 0.35rem 0 0 1.5rem;
+  font-size: 0.75rem;
+  line-height: 1.4;
+  color: #f59e0b;
+}
+
+.tracking-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.15rem 0.55rem;
+  border-radius: 9999px;
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+}
+
+.tracking-badge--open_detected {
+  background: rgba(16, 185, 129, 0.15);
+  color: #34d399;
+  border: 1px solid rgba(16, 185, 129, 0.35);
+}
+
+.tracking-badge--no_open_detected {
+  background: rgba(245, 158, 11, 0.12);
+  color: #fbbf24;
+  border: 1px solid rgba(245, 158, 11, 0.3);
+}
+
+.tracking-badge--not_tracked {
+  background: rgba(100, 116, 139, 0.15);
+  color: #94a3b8;
+  border: 1px solid rgba(100, 116, 139, 0.25);
+}
+
+.submission-pill--tracking-open_detected {
+  background: rgba(16, 185, 129, 0.12);
+  color: #34d399;
+  border: 1px solid rgba(16, 185, 129, 0.3);
+}
+
+.submission-pill--tracking-no_open_detected {
+  background: rgba(245, 158, 11, 0.12);
+  color: #fbbf24;
+  border: 1px solid rgba(245, 158, 11, 0.3);
+}
+
+.submission-pill--tracking-not_tracked {
+  background: rgba(100, 116, 139, 0.12);
+  color: #94a3b8;
+  border: 1px solid rgba(100, 116, 139, 0.25);
+}
+
+.email-activity-card {
+  margin-top: 1rem;
+  padding: 0.85rem 1rem;
+  background: rgba(15, 23, 42, 0.3);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  border-radius: var(--radius-sm);
+}
+
+.email-activity-title {
+  font-size: 0.8rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: #94a3b8;
+  margin-bottom: 0.75rem;
+}
+
+.email-activity__open-box {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.email-activity__status-text {
+  font-weight: 600;
+  font-size: 0.85rem;
+}
+
+.email-activity__status-text--detected {
+  color: #34d399;
+}
+
+.email-activity__status-text--nodetect {
+  color: #fbbf24;
+}
+
+.email-activity__status-text--notracked {
+  color: #94a3b8;
+}
+
+.email-activity__timestamp {
+  font-size: 0.78rem;
+  color: #cbd5e1;
+}
+
+.email-activity__explanation {
+  font-size: 0.75rem;
+  color: #94a3b8;
+  line-height: 1.35;
+  margin: 0.15rem 0 0 0;
+}
+
+.btn-danger-outline {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.25rem 0.65rem;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  border: 1px solid rgba(239, 68, 68, 0.4);
+  color: #f87171;
+  font-size: 0.75rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.btn-danger-outline:hover:not(:disabled) {
+  background: rgba(239, 68, 68, 0.15);
+  border-color: rgba(239, 68, 68, 0.6);
+}
+
+.btn-danger-outline:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+

@@ -10,7 +10,7 @@ import { ApiError } from '../utils/ApiError.js';
  * - one PDF, at most 5 MB, in the single `resume` field.
  */
 
-export const MAX_RESUME_BYTES = 5 * 1024 * 1024;
+export const MAX_RESUME_BYTES = 4 * 1024 * 1024;
 export const RESUME_FIELD_NAME = 'resume';
 
 const storage = multer.memoryStorage();
@@ -56,8 +56,8 @@ export const uploadResumeFile = (req, res, next) => {
     if (error instanceof multer.MulterError) {
       if (error.code === 'LIMIT_FILE_SIZE') {
         return next(
-          new ApiError(400, 'Resume file is too large. The maximum size is 5 MB.', [
-            { path: RESUME_FIELD_NAME, message: 'File exceeds the 5 MB limit' },
+          new ApiError(400, 'Resume file is too large. The maximum size is 4 MB.', [
+            { path: RESUME_FIELD_NAME, message: 'File exceeds the 4 MB limit' },
           ])
         );
       }
@@ -89,7 +89,7 @@ export const uploadResumeFile = (req, res, next) => {
 
 export default uploadResumeFile;
 
-export const MAX_ATTACHMENT_BYTES = 10 * 1024 * 1024;
+export const MAX_ATTACHMENT_BYTES = 4 * 1024 * 1024;
 export const ATTACHMENT_FIELD_NAME = 'file';
 
 const draftAttachmentFilter = (req, file, cb) => {
@@ -141,7 +141,7 @@ export const uploadDraftAttachmentFile = (req, res, next) => {
 
     if (error instanceof multer.MulterError) {
       if (error.code === 'LIMIT_FILE_SIZE') {
-        return next(new ApiError(400, 'Attachment file exceeds the 10 MB limit.'));
+        return next(new ApiError(400, 'Attachment file exceeds the 4 MB limit.'));
       }
       if (error.code === 'LIMIT_FILE_COUNT') {
         return next(new ApiError(400, 'Upload a single file per request.'));

@@ -9,6 +9,9 @@
     "start": "node src/server.js",
     "dev": "node --watch src/server.js"
   },
+  "engines": {
+    "node": "24.x"
+  },
   "dependencies": {
     "bcrypt": "6.0.0",
     "cloudinary": "2.11.0",

@@ -24,7 +24,7 @@ export const verifyAuthToken = (token) => jwt.verify(token, env.JWT_SECRET);
 export const getAuthCookieOptions = () => ({
   httpOnly: true,
   secure: env.NODE_ENV === 'production',
-  sameSite: env.NODE_ENV === 'production' ? 'none' : 'lax',
+  sameSite: 'lax',
   path: '/',
   maxAge: durationToMs(env.JWT_EXPIRES_IN),
 });

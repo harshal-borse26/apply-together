@@ -110,6 +110,11 @@ const applicationDraftSchema = new mongoose.Schema(
       type: [draftAttachmentSchema],
       default: [],
     },
+    // User preference for open-tracking (Phase 9)
+    trackingEnabled: {
+      type: Boolean,
+      default: false,
+    },
     lastSavedAt: {
       type: Date,
       default: Date.now,

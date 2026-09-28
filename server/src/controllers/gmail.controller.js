@@ -28,7 +28,7 @@ import GmailDelegation from '../models/GmailDelegation.js';
 import Membership from '../models/Membership.js';
 import { ApiError } from '../utils/ApiError.js';
 import { sendSuccess } from '../utils/response.js';
-import { createOAuthClient, GMAIL_SCOPES } from '../config/google.js';
+import { createOAuthClient, GMAIL_SCOPES, isGmailConfigured } from '../config/google.js';
 import { encrypt, decrypt, sha256Hex, randomUrlSafe } from '../utils/crypto.js';
 
 // ────────────────────────────────────────────────────────────────────────────
@@ -37,11 +37,40 @@ import { encrypt, decrypt, sha256Hex, randomUrlSafe } from '../utils/crypto.js';
 
 const TRANSACTION_TTL_MS = 10 * 60 * 1000; // 10 minutes
 
-/** Verifies Origin header matches CLIENT_URL to guard state-changing endpoints */
+const getAllowedOrigins = () => {
+  const raw = [
+    process.env.PUBLIC_APP_URL,
+    process.env.CLIENT_URL,
+    'http://localhost:5173',
+    'http://localhost:3000',
+    'http://127.0.0.1:5173',
+    'http://127.0.0.1:3000',
+  ];
+  return raw
+    .flatMap((v) => (v ? String(v).split(',') : []))
+    .map((s) => s.trim().replace(/\/$/, ''))
+    .filter(Boolean);
+};
+
+const getFrontendBaseUrl = () => {
+  if (process.env.PUBLIC_APP_URL) {
+    return process.env.PUBLIC_APP_URL.split(',')[0].trim().replace(/\/$/, '');
+  }
+  if (process.env.CLIENT_URL) {
+    return process.env.CLIENT_URL.split(',')[0].trim().replace(/\/$/, '');
+  }
+  return 'http://localhost:5173';
+};
+
+/** Verifies Origin header matches configured client URLs to guard state-changing endpoints */
 const assertSameOrigin = (req) => {
-  const origin = req.headers.origin || req.headers.referer || '';
-  const clientUrl = (process.env.CLIENT_URL || 'http://localhost:5173').replace(/\/$/, '');
-  if (!origin.startsWith(clientUrl)) {
+  const origin = (req.headers.origin || req.headers.referer || '').replace(/\/$/, '');
+  if (!origin) {
+    throw new ApiError(403, 'Cross-origin request rejected');
+  }
+  const allowed = getAllowedOrigins();
+  const isMatch = allowed.some((allowedOrigin) => origin.startsWith(allowedOrigin));
+  if (!isMatch) {
     throw new ApiError(403, 'Cross-origin request rejected');
   }
 };
@@ -68,6 +97,7 @@ const toSafeConnection = (conn, delegations = []) => ({
   delegations: delegations.map((d) => ({
     groupId: String(d.groupId),
     enabled: d.enabled,
+    allowOpenTracking: Boolean(d.allowOpenTracking),
     grantedAt: d.grantedAt,
     revokedAt: d.revokedAt,
   })),
@@ -100,6 +130,10 @@ const assertGroupMembership = async (userId, groupId) => {
 export const startOAuth = async (req, res, next) => {
   try {
     assertSameOrigin(req);
+
+    if (!isGmailConfigured()) {
+      throw new ApiError(503, 'Gmail integration is not configured in this environment');
+    }
 
     const rawState = randomUrlSafe(32);
     const rawNonce = randomUrlSafe(32);
@@ -161,7 +195,7 @@ export const startOAuth = async (req, res, next) => {
  * NEVER exposes authorization codes, tokens or secrets in the redirect URL.
  */
 export const handleCallback = async (req, res, next) => {
-  const frontendBase = (process.env.CLIENT_URL || 'http://localhost:5173').replace(/\/$/, '');
+  const frontendBase = getFrontendBaseUrl();
   const settingsUrl = `${frontendBase}/settings/gmail`;
 
   const redirect = (code) => res.redirect(`${settingsUrl}?status=${code}`);
@@ -487,10 +521,13 @@ export const setDelegation = async (req, res, next) => {
 
     const { connectionId, groupId } = req.params;
     const userId = req.user._id;
-    const { enabled } = req.body;
+    const { enabled, allowOpenTracking } = req.body;
 
     if (typeof enabled !== 'boolean') {
       throw new ApiError(400, 'enabled must be a boolean');
+    }
+    if (allowOpenTracking !== undefined && typeof allowOpenTracking !== 'boolean') {
+      throw new ApiError(400, 'allowOpenTracking must be a boolean');
     }
 
     // Verify account ownership independently
@@ -507,16 +544,19 @@ export const setDelegation = async (req, res, next) => {
     await assertGroupMembership(userId, groupId);
 
     const now = new Date();
+    const updateSet = {
+      ownerUserId: userId,
+      enabled,
+      grantedAt: enabled ? now : null,
+      revokedAt: enabled ? null : now,
+    };
+    if (typeof allowOpenTracking === 'boolean') {
+      updateSet.allowOpenTracking = allowOpenTracking;
+    }
+
     const delegation = await GmailDelegation.findOneAndUpdate(
       { connectionId, groupId },
-      {
-        $set: {
-          ownerUserId: userId,
-          enabled,
-          grantedAt: enabled ? now : null,
-          revokedAt: enabled ? null : now,
-        },
-      },
+      { $set: updateSet },
       { upsert: true, new: true }
     );
 
@@ -526,6 +566,7 @@ export const setDelegation = async (req, res, next) => {
         delegation: {
           groupId: String(delegation.groupId),
           enabled: delegation.enabled,
+          allowOpenTracking: Boolean(delegation.allowOpenTracking),
           grantedAt: delegation.grantedAt,
           revokedAt: delegation.revokedAt,
         },

@@ -18,6 +18,7 @@ const SubmissionHistory = ({ groupId, opportunityId, refreshTrigger }) => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [expandedId, setExpandedId] = useState(null);
+  const [disablingId, setDisablingId] = useState(null);
 
   const fetchSubmissions = useCallback(async () => {
     if (!groupId || !opportunityId) return;
@@ -40,6 +41,32 @@ const SubmissionHistory = ({ groupId, opportunityId, refreshTrigger }) => {
 
   const toggleExpand = (id) => {
     setExpandedId((prev) => (prev === id ? null : id));
+  };
+
+  const handleDisableTracking = async (submissionId) => {
+    const confirmed = window.confirm(
+      'Disable future open tracking for this submission?\n\n' +
+        'Existing delivery status and the sent email will remain unchanged. Future tracking requests will be ignored.'
+    );
+    if (!confirmed) return;
+
+    setDisablingId(submissionId);
+    setError('');
+    try {
+      const res = await emailApplicationService.disableTracking(
+        groupId,
+        opportunityId,
+        submissionId
+      );
+      const updated = res.data?.submission;
+      setSubmissions((prev) =>
+        prev.map((s) => (s.id === submissionId ? { ...s, ...updated } : s))
+      );
+    } catch (err) {
+      setError(getApiErrorMessage(err, 'Failed to disable email tracking.'));
+    } finally {
+      setDisablingId(null);
+    }
   };
 
   return (
@@ -121,6 +148,15 @@ const SubmissionHistory = ({ groupId, opportunityId, refreshTrigger }) => {
                     >
                       {sub.status}
                     </span>
+                    {isAuthorized && sub.trackingStatus && (
+                      <span
+                        className={`tracking-badge tracking-badge--${sub.trackingStatus.toLowerCase()}`}
+                      >
+                        {sub.trackingStatus === 'OPEN_DETECTED' && '👁 Open detected'}
+                        {sub.trackingStatus === 'NO_OPEN_DETECTED' && '○ No open detected'}
+                        {sub.trackingStatus === 'NOT_TRACKED' && '— Not tracked'}
+                      </span>
+                    )}
                     {isAuthorized && (
                       <button
                         type="button"
@@ -175,6 +211,77 @@ const SubmissionHistory = ({ groupId, opportunityId, refreshTrigger }) => {
                           </span>
                         </div>
                       )}
+                    </div>
+
+                    {/* Email Activity Section (Phase 9) */}
+                    <div className="email-activity-card">
+                      <h4 className="email-activity-title">Email Activity</h4>
+                      <div className="email-preview__grid">
+                        <div className="email-preview__row">
+                          <span className="email-preview__label">Delivery Status</span>
+                          <span className="email-preview__value">
+                            <span className={`application-badge application-badge--${sub.status.toLowerCase()}`}>
+                              {sub.status}
+                            </span>
+                            {sub.sentAt && ` (Sent ${formatDate(sub.sentAt)})`}
+                          </span>
+                        </div>
+                        <div className="email-preview__row">
+                          <span className="email-preview__label">Open Tracking</span>
+                          <div className="email-preview__value">
+                            {sub.trackingStatus === 'OPEN_DETECTED' && (
+                              <div className="email-activity__open-box">
+                                <span className="email-activity__status-text email-activity__status-text--detected">
+                                  ✓ Open detected
+                                </span>
+                                {sub.firstOpenDetectedAt && (
+                                  <div className="email-activity__timestamp">
+                                    First detection timestamp: {formatDate(sub.firstOpenDetectedAt)}
+                                  </div>
+                                )}
+                                <p className="email-activity__explanation">
+                                  An email client or image proxy may have fetched the image automatically.
+                                </p>
+                              </div>
+                            )}
+                            {sub.trackingStatus === 'NO_OPEN_DETECTED' && (
+                              <div className="email-activity__open-box">
+                                <span className="email-activity__status-text email-activity__status-text--nodetect">
+                                  ○ No open detected
+                                </span>
+                                <p className="email-activity__explanation">
+                                  Images may be blocked or not requested.
+                                </p>
+                              </div>
+                            )}
+                            {sub.trackingStatus === 'NOT_TRACKED' && (
+                              <div className="email-activity__open-box">
+                                <span className="email-activity__status-text email-activity__status-text--notracked">
+                                  — Not tracked
+                                </span>
+                                <p className="email-activity__explanation">
+                                  Open tracking was not enabled for this email.
+                                </p>
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                        {sub.trackingEnabled && (
+                          <div className="email-preview__row">
+                            <span className="email-preview__label">Tracking Controls</span>
+                            <div className="email-preview__value">
+                              <button
+                                type="button"
+                                className="btn-danger-outline btn-xs"
+                                onClick={() => handleDisableTracking(sub.id)}
+                                disabled={disablingId === sub.id}
+                              >
+                                {disablingId === sub.id ? 'Disabling…' : 'Disable future tracking'}
+                              </button>
+                            </div>
+                          </div>
+                        )}
+                      </div>
                     </div>
                   </div>
                 )}

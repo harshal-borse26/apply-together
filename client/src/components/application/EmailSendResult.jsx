@@ -107,11 +107,23 @@ const EmailSendResult = ({
             </div>
           )}
           <div className="email-preview__row">
-            <span className="email-preview__label">Status</span>
+            <span className="email-preview__label">Delivery Status</span>
             <span className="email-preview__value">
               <span className={`application-badge application-badge--${submission.status.toLowerCase()}`}>
                 {submission.status}
               </span>
+            </span>
+          </div>
+          <div className="email-preview__row">
+            <span className="email-preview__label">Email Tracking</span>
+            <span className="email-preview__value">
+              {submission.trackingEnabled ? (
+                <span style={{ color: '#10b981', fontWeight: 500 }}>
+                  Enabled (No open detected yet)
+                </span>
+              ) : (
+                <span style={{ color: '#94a3b8' }}>Not tracked</span>
+              )}
             </span>
           </div>
         </div>

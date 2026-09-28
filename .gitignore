@@ -31,3 +31,9 @@ Thumbs.db
 *.njsproj
 *.sln
 *.sw?
+AGENTS.md
+# OpenCode AI Configuration
+.opencode/
+
+# Vercel
+.vercel

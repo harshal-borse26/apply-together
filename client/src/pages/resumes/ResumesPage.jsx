@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { resumeService } from '../../services/resume.service.js';
 import { getApiErrorMessage } from '../../utils/apiError.js';
 
-const MAX_BYTES = 5 * 1024 * 1024;
+const MAX_BYTES = 4 * 1024 * 1024;
 
 const formatBytes = (bytes) => {
   const size = Number(bytes) || 0;
@@ -74,7 +74,7 @@ const ResumesPage = () => {
 
     if (selected.size > MAX_BYTES) {
       setFile(null);
-      setError('That file is over 5 MB. Choose a smaller PDF.');
+      setError('That file is over 4 MB. Choose a smaller PDF.');
       event.target.value = '';
       return;
     }

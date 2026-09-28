@@ -22,7 +22,11 @@
  */
 import Application from '../models/Application.js';
 import ApplicationDraft from '../models/ApplicationDraft.js';
-import ApplicationSubmission, { SUBMISSION_STATUS } from '../models/ApplicationSubmission.js';
+import ApplicationSubmission, {
+  SUBMISSION_STATUS,
+  TRACKING_STATUS,
+  getTrackingStatus,
+} from '../models/ApplicationSubmission.js';
 import GmailConnection, { CONNECTION_STATUS } from '../models/GmailConnection.js';
 import GmailDelegation from '../models/GmailDelegation.js';
 import Membership from '../models/Membership.js';
@@ -34,31 +38,35 @@ import { emailService } from '../services/email.service.js';
 import { ApiError } from '../utils/ApiError.js';
 import { sendSuccess } from '../utils/response.js';
 import { sanitizeHtml, htmlToPlainText } from '../utils/sanitizeHtml.js';
+import {
+  generateTrackingToken,
+  hashTrackingToken,
+  isValidPublicHttpsUrl,
+  buildTrackingPixelHtml,
+  DEFAULT_TRACKING_EXPIRY_DAYS,
+} from '../utils/tracking.js';
+import { env } from '../config/env.js';
 
 // ────────────────────────────────────────────────────────────────────────────
-// Rate limiting (simple per-user in-memory counter)
+// Rate limiting (durable MongoDB-backed per-user query for serverless & local)
 // ────────────────────────────────────────────────────────────────────────────
 
 const RATE_LIMIT_WINDOW_MS = 60 * 60 * 1000; // 1 hour
 const RATE_LIMIT_MAX_SENDS = parseInt(process.env.EMAIL_RATE_LIMIT || '20', 10);
 
-const sendCounts = new Map(); // userId → { count, windowStart }
+const checkRateLimit = async (userId) => {
+  const windowStart = new Date(Date.now() - RATE_LIMIT_WINDOW_MS);
+  const count = await ApplicationSubmission.countDocuments({
+    submittedBy: userId,
+    createdAt: { $gte: windowStart },
+  });
 
-const checkRateLimit = (userId) => {
-  const key = String(userId);
-  const now = Date.now();
-  const entry = sendCounts.get(key);
-
-  if (!entry || now - entry.windowStart > RATE_LIMIT_WINDOW_MS) {
-    sendCounts.set(key, { count: 1, windowStart: now });
-    return;
+  if (count >= RATE_LIMIT_MAX_SENDS) {
+    throw new ApiError(
+      429,
+      `Email send limit reached (${RATE_LIMIT_MAX_SENDS}/hour). Please try again later.`
+    );
   }
-
-  if (entry.count >= RATE_LIMIT_MAX_SENDS) {
-    throw new ApiError(429, `Email send limit reached (${RATE_LIMIT_MAX_SENDS}/hour). Please try again later.`);
-  }
-
-  entry.count += 1;
 };
 
 // ────────────────────────────────────────────────────────────────────────────
@@ -113,6 +121,7 @@ export const getEmailOptions = async (req, res, next) => {
       status: CONNECTION_STATUS.CONNECTED,
     }).sort({ isDefault: -1, connectedAt: 1 });
 
+    let delegationsMap = new Map();
     if (!isSelf) {
       // For delegated sending, filter to connections with active delegation for this group.
       const delegations = await GmailDelegation.find({
@@ -120,8 +129,8 @@ export const getEmailOptions = async (req, res, next) => {
         groupId,
         enabled: true,
       });
-      const delegatedConnectionIds = new Set(delegations.map((d) => String(d.connectionId)));
-      connections = connections.filter((c) => delegatedConnectionIds.has(String(c._id)));
+      delegationsMap = new Map(delegations.map((d) => [String(d.connectionId), d]));
+      connections = connections.filter((c) => delegationsMap.has(String(c._id)));
     }
 
     // Load applicant's resumes
@@ -129,11 +138,16 @@ export const getEmailOptions = async (req, res, next) => {
       ? await Resume.find({ userId: applicantId }).sort({ isDefault: -1, createdAt: -1 })
       : [];
 
-    const safeConnections = connections.map((c) => ({
-      id: String(c._id),
-      email: c.email,
-      isDefault: c.isDefault,
-    }));
+    const safeConnections = connections.map((c) => {
+      const delegation = delegationsMap.get(String(c._id));
+      const allowOpenTracking = isSelf ? true : Boolean(delegation?.allowOpenTracking);
+      return {
+        id: String(c._id),
+        email: c.email,
+        isDefault: c.isDefault,
+        allowOpenTracking,
+      };
+    });
 
     const safeResumes = resumes.map((r) => ({
       id: String(r._id),
@@ -142,6 +156,10 @@ export const getEmailOptions = async (req, res, next) => {
       bytes: r.bytes,
       isDefault: r.isDefault,
     }));
+
+    const allowOpenTracking = isSelf ? true : safeConnections.some((c) => c.allowOpenTracking);
+    const publicAppUrl = env.PUBLIC_APP_URL || process.env.PUBLIC_APP_URL || '';
+    const isTrackingConfigured = isValidPublicHttpsUrl(publicAppUrl);
 
     return sendSuccess(res, {
       message: 'Email options retrieved',
@@ -152,6 +170,8 @@ export const getEmailOptions = async (req, res, next) => {
           email: applicant.email,
         },
         isSelf,
+        allowOpenTracking,
+        isTrackingConfigured,
         connections: safeConnections,
         resumes: safeResumes,
         recruiterEmail: opp.recruiterEmail || '',
@@ -208,6 +228,7 @@ export const saveDraft = async (req, res, next) => {
       subject = '',
       bodyHtml = '',
       bodyText = '',
+      trackingEnabled = false,
     } = req.body;
 
     await requireActiveMembership(userId, groupId);
@@ -230,6 +251,7 @@ export const saveDraft = async (req, res, next) => {
           subject: subject || '',
           bodyHtml: cleanHtml,
           bodyText: cleanText,
+          trackingEnabled: Boolean(trackingEnabled),
           lastSavedAt: new Date(),
         },
       },
@@ -415,6 +437,7 @@ export const sendEmailApplication = async (req, res, next) => {
       text,
       html,
       stagedAttachmentIds = [],
+      trackingEnabled = false,
     } = req.body;
 
     const submittedBy = req.user._id;
@@ -434,7 +457,7 @@ export const sendEmailApplication = async (req, res, next) => {
     }
 
     // ── Rate limit ───────────────────────────────────────────────────────
-    checkRateLimit(submittedBy);
+    await checkRateLimit(submittedBy);
 
     // ── Validate group, opportunity, membership ─────────────────────────
     await requireActiveMembership(submittedBy, groupId);
@@ -470,8 +493,9 @@ export const sendEmailApplication = async (req, res, next) => {
     }
 
     // ── Re-verify delegation for non-self applications ───────────────────
+    let delegation = null;
     if (!isSelf) {
-      const delegation = await GmailDelegation.findOne({
+      delegation = await GmailDelegation.findOne({
         connectionId: gmailConnectionId,
         groupId,
         enabled: true,
@@ -481,6 +505,31 @@ export const sendEmailApplication = async (req, res, next) => {
           403,
           'The applicant has not granted permission to use this Gmail account for this group. ' +
             'They can enable delegation in Settings → Gmail.'
+        );
+      }
+    }
+
+    // ── Open tracking permission & URL evaluation (Phase 9) ───────────────
+    let actualTrackingEnabled = false;
+    let rawTrackingToken = null;
+    let trackingTokenHash = null;
+    let trackingExpiresAt = null;
+
+    if (trackingEnabled) {
+      // 1. For delegated applications, require explicit allowOpenTracking permission.
+      // If permission is missing, block tracking without blocking otherwise-authorized sending.
+      const isTrackingAuthorized = isSelf || Boolean(delegation?.allowOpenTracking);
+
+      // 2. Validate server-side public HTTPS configuration.
+      const publicAppUrl = env.PUBLIC_APP_URL || process.env.PUBLIC_APP_URL || '';
+      const hasValidHttpsUrl = isValidPublicHttpsUrl(publicAppUrl);
+
+      if (isTrackingAuthorized && hasValidHttpsUrl) {
+        actualTrackingEnabled = true;
+        rawTrackingToken = generateTrackingToken();
+        trackingTokenHash = hashTrackingToken(rawTrackingToken);
+        trackingExpiresAt = new Date(
+          Date.now() + DEFAULT_TRACKING_EXPIRY_DAYS * 24 * 60 * 60 * 1000
         );
       }
     }
@@ -505,6 +554,15 @@ export const sendEmailApplication = async (req, res, next) => {
 
     if (!cleanText && !cleanHtml) {
       throw new ApiError(400, 'Message body is required');
+    }
+
+    // When tracking is enabled, append tracking pixel ONLY to the HTML body.
+    // Plain-text alternative is strictly kept free of tracking URLs.
+    let finalHtml = cleanHtml;
+    if (actualTrackingEnabled && rawTrackingToken) {
+      const publicAppUrl = env.PUBLIC_APP_URL || process.env.PUBLIC_APP_URL || '';
+      const pixelHtml = buildTrackingPixelHtml(rawTrackingToken, publicAppUrl);
+      finalHtml = cleanHtml ? `${cleanHtml}\n${pixelHtml}` : `<p>${cleanText}</p>\n${pixelHtml}`;
     }
 
     // ── Validate optional resume ownership ───────────────────────────────
@@ -558,6 +616,10 @@ export const sendEmailApplication = async (req, res, next) => {
         attachmentsCount: stagedAttachments.length + (resume ? 1 : 0),
         idempotencyKey,
         status: SUBMISSION_STATUS.PREPARING,
+        trackingEnabled: actualTrackingEnabled,
+        trackingTokenHash,
+        trackingExpiresAt,
+        firstOpenDetectedAt: null,
       });
     } catch (error) {
       if (error?.code === 11000) {
@@ -660,7 +722,7 @@ export const sendEmailApplication = async (req, res, next) => {
         bcc: bccRecipients,
         subject,
         text: cleanText,
-        html: cleanHtml || undefined,
+        html: finalHtml || undefined,
         attachments: compiledAttachments,
         pdfBuffer: pdfBuffer || undefined,
         pdfFilename: resume?.originalFilename || undefined,
@@ -900,6 +962,48 @@ export const getSubmissions = async (req, res, next) => {
 };
 
 // ────────────────────────────────────────────────────────────────────────────
+// PATCH /api/groups/:groupId/opportunities/:opportunityId/applications/submissions/:submissionId/disable-tracking
+// ────────────────────────────────────────────────────────────────────────────
+
+export const disableTracking = async (req, res, next) => {
+  try {
+    const { groupId, opportunityId, submissionId } = req.params;
+    const currentUserId = String(req.user._id);
+
+    await requireActiveMembership(req.user._id, groupId);
+    await loadOpportunity(opportunityId, groupId);
+
+    const submission = await ApplicationSubmission.findOne({
+      _id: submissionId,
+      groupId,
+      opportunityId,
+    });
+
+    if (!submission) {
+      throw new ApiError(404, 'Submission not found');
+    }
+
+    const isApplicant = String(submission.applicantId) === currentUserId;
+    const isSubmitter = String(submission.submittedBy) === currentUserId;
+
+    if (!isApplicant && !isSubmitter) {
+      throw new ApiError(403, 'Only the applicant or submitting member may manage email tracking');
+    }
+
+    // Disable future tracking without deleting submission or altering delivery status
+    submission.trackingEnabled = false;
+    await submission.save();
+
+    return sendSuccess(res, {
+      message: 'Email tracking has been disabled for this submission',
+      data: { submission: serializeSubmission(submission) },
+    });
+  } catch (error) {
+    return next(error);
+  }
+};
+
+// ────────────────────────────────────────────────────────────────────────────
 // Serialization
 // ────────────────────────────────────────────────────────────────────────────
 
@@ -927,6 +1031,7 @@ const serializeDraft = (draft) => {
       mimetype: att.mimetype,
       uploadedAt: att.uploadedAt,
     })),
+    trackingEnabled: Boolean(draft.trackingEnabled),
     lastSavedAt: draft.lastSavedAt,
     createdAt: draft.createdAt,
     updatedAt: draft.updatedAt,
@@ -952,6 +1057,10 @@ const serializeSubmission = (sub) => ({
   status: sub.status,
   sentAt: sub.sentAt,
   failureCode: sub.failureCode,
+  trackingEnabled: Boolean(sub.trackingEnabled),
+  trackingStatus: getTrackingStatus(sub),
+  firstOpenDetectedAt: sub.firstOpenDetectedAt || null,
+  trackingExpiresAt: sub.trackingExpiresAt || null,
   createdAt: sub.createdAt,
   updatedAt: sub.updatedAt,
 });

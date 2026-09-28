@@ -128,22 +128,49 @@ const ConnectionCard = ({
                 (d) => d.groupId === group.id
               );
               const isEnabled = delegation?.enabled ?? false;
+              const allowOpenTracking = delegation?.allowOpenTracking ?? false;
 
               return (
-                <li key={group.id} className="gmail-delegation__item">
-                  <span className="gmail-delegation__group">{group.name}</span>
-                  <button
-                    id={`gmail-delegate-${connection.id}-${group.id}`}
-                    className={`gmail-toggle ${isEnabled ? 'gmail-toggle--on' : 'gmail-toggle--off'}`}
-                    onClick={() =>
-                      onDelegationToggle(connection.id, group.id, !isEnabled)
-                    }
-                    disabled={isPending || !isConnected}
-                    aria-pressed={isEnabled}
-                    aria-label={`${isEnabled ? 'Revoke' : 'Grant'} delegation for ${group.name}`}
-                  >
-                    {isEnabled ? 'Enabled' : 'Disabled'}
-                  </button>
+                <li key={group.id} className="gmail-delegation__item-container" style={{ listStyle: 'none', marginBottom: '0.75rem' }}>
+                  <div className="gmail-delegation__item">
+                    <span className="gmail-delegation__group">{group.name}</span>
+                    <button
+                      id={`gmail-delegate-${connection.id}-${group.id}`}
+                      className={`gmail-toggle ${isEnabled ? 'gmail-toggle--on' : 'gmail-toggle--off'}`}
+                      onClick={() =>
+                        onDelegationToggle(
+                          connection.id,
+                          group.id,
+                          !isEnabled,
+                          isEnabled ? false : allowOpenTracking
+                        )
+                      }
+                      disabled={isPending || !isConnected}
+                      aria-pressed={isEnabled}
+                      aria-label={`${isEnabled ? 'Revoke' : 'Grant'} delegation for ${group.name}`}
+                    >
+                      {isEnabled ? 'Enabled' : 'Disabled'}
+                    </button>
+                  </div>
+                  {isEnabled && (
+                    <div className="gmail-delegation__suboption" style={{ paddingLeft: '0.25rem', marginTop: '0.35rem' }}>
+                      <label style={{ fontSize: '0.82rem', color: '#94a3b8', display: 'flex', alignItems: 'center', gap: '0.5rem', cursor: 'pointer' }}>
+                        <input
+                          type="checkbox"
+                          id={`gmail-tracking-${connection.id}-${group.id}`}
+                          checked={allowOpenTracking}
+                          disabled={isPending || !isConnected}
+                          onChange={(e) =>
+                            onDelegationToggle(connection.id, group.id, true, e.target.checked)
+                          }
+                        />
+                        <span>Allow open tracking for this group (default OFF)</span>
+                      </label>
+                      <p style={{ margin: '0.2rem 0 0 1.5rem', fontSize: '0.75rem', color: '#64748b' }}>
+                        Permits group members to insert an open-tracking pixel when sending emails on your behalf.
+                      </p>
+                    </div>
+                  )}
                 </li>
               );
             })}
@@ -300,13 +327,13 @@ const GmailSettingsPage = () => {
   };
 
   // ── Delegation toggle ─────────────────────────────────────────────────────
-  const handleDelegationToggle = async (connectionId, groupId, enabled) => {
+  const handleDelegationToggle = async (connectionId, groupId, enabled, allowOpenTracking) => {
     if (pendingId) return;
     setPendingId(connectionId);
     setError('');
     setNotice('');
     try {
-      const res = await gmailService.setDelegation(connectionId, groupId, enabled);
+      const res = await gmailService.setDelegation(connectionId, groupId, enabled, allowOpenTracking);
       const updated = res.data?.data?.delegation;
       setConnections((prev) =>
         prev.map((conn) => {
@@ -317,14 +344,20 @@ const GmailSettingsPage = () => {
             ...conn,
             delegations: [
               ...others,
-              { groupId, enabled: updated.enabled, grantedAt: updated.grantedAt, revokedAt: updated.revokedAt },
+              {
+                groupId,
+                enabled: updated.enabled,
+                allowOpenTracking: Boolean(updated.allowOpenTracking),
+                grantedAt: updated.grantedAt,
+                revokedAt: updated.revokedAt,
+              },
             ],
           };
         })
       );
       setNotice(
         enabled
-          ? 'Group delegation enabled for this Gmail account.'
+          ? 'Group delegation settings updated for this Gmail account.'
           : 'Group delegation revoked for this Gmail account.'
       );
     } catch (err) {
