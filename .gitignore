@@ -32,6 +32,8 @@ Thumbs.db
 *.sln
 *.sw?
 AGENTS.md
+DEPLOYMENT.md
+
 # OpenCode AI Configuration
 .opencode/
 
