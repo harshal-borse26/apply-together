@@ -1,3 +1,6 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import express from 'express';
 import helmet from 'helmet';
 import cors from 'cors';
@@ -13,13 +16,28 @@ import gmailRoutes from './routes/gmail.routes.js';
 import trackingRoutes from './routes/tracking.routes.js';
 import { errorHandler, notFoundHandler } from './middleware/errorHandler.js';
 
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+const clientDistPath = path.resolve(__dirname, '../../client/dist');
+const indexHtmlPath = path.join(clientDistPath, 'index.html');
+
 const app = express();
 
-// Trust Vercel's front-facing reverse proxy
+// Trust reverse proxy (Render, Vercel, etc.)
 app.set('trust proxy', 1);
 
 // Security and utility middleware
-app.use(helmet());
+app.use(
+  helmet({
+    contentSecurityPolicy: {
+      directives: {
+        ...helmet.contentSecurityPolicy.getDefaultDirectives(),
+        'img-src': ["'self'", 'data:', 'blob:', 'https://res.cloudinary.com', 'https://*.googleusercontent.com'],
+      },
+    },
+    crossOriginResourcePolicy: { policy: 'cross-origin' },
+  })
+);
 
 const allowedOrigins = [
   ...env.CLIENT_URL.split(',').map((url) => url.trim().replace(/\/$/, '')),
@@ -52,7 +70,7 @@ app.use(express.urlencoded({ extended: true }));
 app.use(cookieParser);
 
 // Base health check route (available before DB connection check)
-app.get('/api/health', (req, res) => {
+app.get('/api/health', (_req, res) => {
   res.status(200).json({
     status: 'ok',
     message: 'ApplyTogether API is running',
@@ -60,8 +78,8 @@ app.get('/api/health', (req, res) => {
   });
 });
 
-// Ensure database connection for all API routes in both local and serverless execution
-app.use(async (_req, _res, next) => {
+// Ensure database connection for all API routes in both local and long-running execution
+app.use('/api', async (_req, _res, next) => {
   try {
     await connectDB();
     next();
@@ -78,10 +96,28 @@ app.use('/api/resumes', resumeRoutes);
 app.use('/api/gmail', gmailRoutes);
 app.use('/api/email-tracking', trackingRoutes);
 
-// 404 Route handler
+// Unmatched /api routes must always return the existing JSON 404, never index.html
+app.use('/api', notFoundHandler);
+
+// In production, serve the compiled React SPA build from the same origin
+if (env.NODE_ENV === 'production') {
+  app.use(express.static(clientDistPath));
+
+  // Catch-all SPA route for direct navigation and refresh using Express 5 named splat syntax
+  app.get('/{*splat}', (_req, res, next) => {
+    if (fs.existsSync(indexHtmlPath)) {
+      res.sendFile(indexHtmlPath);
+    } else {
+      next();
+    }
+  });
+}
+
+// 404 Route handler for any remaining unhandled routes
 app.use(notFoundHandler);
 
 // Centralized error handler
 app.use(errorHandler);
 
 export default app;
+

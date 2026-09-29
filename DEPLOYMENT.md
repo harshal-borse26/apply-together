@@ -1,166 +1,162 @@
-# ApplyTogether — Vercel Deployment & Configuration Guide
+# ApplyTogether — Deployment & Production Operations Guide
 
-This guide details the exact steps to deploy the **ApplyTogether** application to Vercel as two independent projects:
-1. **Backend Project**: Node.js 24 + Express 5 serverless API (`server/`)
-2. **Frontend Project**: React 19 + Vite SPA (`client/`)
+This guide details the exact steps to deploy **ApplyTogether** as a single, unified Node.js Web Service on **Render** that serves both the compiled React frontend (SPA) and the Express API from the same origin, as well as reference configuration for other hosting targets.
 
 ---
 
-## 1. Architecture & Deployment Model
+## 1. Primary Target: Render Single Web Service
 
-- **Separate Vercel Projects**: Both projects are deployed independently from this mono-repo by setting their respective Root Directory in Vercel.
-- **Same-Origin API Architecture**: The client's `client/vercel.json` rewrites `/api/:path*` to the deployed backend URL before applying the SPA fallback.
-  - Keeps authentication cookies (`SameSite=Lax`, `Secure`, `HttpOnly`) same-origin with the frontend domain.
-  - Bypasses cross-site cookie restrictions (such as Safari ITP and Chrome third-party cookie blocking).
-  - Routes OAuth callbacks (`/api/gmail/oauth/callback`) and tracking pixel requests (`/api/email-tracking/:token.gif`) through the same public origin.
-- **Serverless-Optimized Backend**:
-  - Connection pooling: MongoDB connections and connection promises are cached across warm function invocations (`mongoose.connection.readyState === 1`).
-  - Durable state: Rate limits and OAuth transactions are stored in MongoDB, not in-memory maps or local disk.
-  - File upload limits: Maximum resume and attachment uploads are strictly capped at 4 MB to stay safely under Vercel's 4.5 MB request body limit.
-
----
-
-## 2. Deployment Order
-
-Follow this deployment order to avoid broken circular references:
-
-1. **Deploy Backend (`server/`)** to obtain the backend URL (e.g., `https://applytogether-api.vercel.app`).
-2. **Update `client/vercel.json`** with the backend URL.
-3. **Deploy Frontend (`client/`)** to obtain the frontend URL (e.g., `https://applytogether.vercel.app`).
-4. **Update Backend Environment Variables** (`CLIENT_URL`, `PUBLIC_APP_URL`) in Vercel and redeploy the backend.
-5. **Configure Google Cloud Console** with the production redirect URIs and origins.
+### Architecture & Same-Origin Design
+- **Single Origin**: The Express server serves both the production React bundle (`client/dist`) and all `/api/*` endpoints from a single HTTPS origin (e.g. `https://applytogether.onrender.com`).
+- **No Cross-Origin Issues**: Because the frontend and backend share the exact same host:
+  - Authentication cookies (`applytogether_token`) with `SameSite=Lax; HttpOnly; Secure` work out of the box without cross-site cookie blocking.
+  - Browser fetch requests directly target `/api/*` without CORS preflight latency.
+- **Robust Path Resolution**: Static file serving uses `import.meta.url` module-relative paths to resolve `client/dist`, operating reliably regardless of the working directory.
+- **Express 5 SPA Fallback**: Unmatched `/api/*` requests immediately return JSON 404 responses. Client-side routes (e.g., `/dashboard`, `/groups/:id`) are served `index.html` via Express 5 named splat route syntax (`/{*splat}`).
+- **Lightweight Health Checks**: `GET /api/health` responds with HTTP 200 independently of MongoDB Atlas, Google OAuth, or Cloudinary availability, preventing deploy hangs.
 
 ---
 
-## 3. Project 1: Backend Deployment (`server/`)
+## 2. Render Blueprint & Configuration (`render.yaml`)
 
-### Vercel Project Settings
-| Setting | Value |
-| :--- | :--- |
-| **Project Name** | `applytogether-api` (or your chosen name) |
-| **Framework Preset** | `Other` |
-| **Root Directory** | `server` |
-| **Build Command** | Leave blank (default) |
-| **Output Directory** | Leave blank (default) |
-| **Node.js Version** | `24.x` (configured in `server/package.json` engines) |
+A root-level `render.yaml` Blueprint is provided in the repository root:
 
-### Backend Environment Variables
-Configure these in the Vercel Dashboard (**Settings** → **Environment Variables**):
-
-| Variable Name | Required | Target Environment | Description & Format |
-| :--- | :--- | :--- | :--- |
-| `NODE_ENV` | Yes | Production & Preview | Set to `production`. |
-| `PORT` | No | Production | Defaults to `5000` (used for local listeners; Vercel automatically sets port for functions). |
-| `MONGODB_URI` | Yes | Production & Preview | Production MongoDB connection string (e.g., MongoDB Atlas `mongodb+srv://...`). |
-| `JWT_SECRET` | Yes | Production & Preview | Long, cryptographically random secret string. |
-| `JWT_EXPIRES_IN` | No | Production & Preview | Defaults to `7d`. |
-| `CLIENT_URL` | Yes | Production | Stable public frontend URL: `https://<frontend-project>.vercel.app` (no trailing slash). |
-| `PUBLIC_APP_URL` | Yes | Production | Stable public frontend URL: `https://<frontend-project>.vercel.app` (used for tracking pixel URL generation). |
-| `CLOUDINARY_CLOUD_NAME` | Optional* | Production | Cloudinary Cloud Name for resume storage. |
-| `CLOUDINARY_API_KEY` | Optional* | Production | Cloudinary API Key. |
-| `CLOUDINARY_API_SECRET` | Optional* | Production | Cloudinary API Secret. |
-| `GOOGLE_CLIENT_ID` | Optional* | Production | Google Cloud OAuth 2.0 Web Client ID. |
-| `GOOGLE_CLIENT_SECRET` | Optional* | Production | Google Cloud OAuth 2.0 Web Client Secret. |
-| `GOOGLE_REDIRECT_URI` | Optional* | Production | `https://<frontend-project>.vercel.app/api/gmail/oauth/callback` (or direct backend URL `https://<backend-project>.vercel.app/api/gmail/oauth/callback`). |
-| `GOOGLE_TOKEN_ENCRYPTION_KEY` | Optional* | Production | Exactly 64 hex characters (32 bytes AES-256 key). **Never rotate or change this key after tokens are encrypted.** |
-
-*\* Note: The backend boots safely without Cloudinary and Google OAuth credentials; endpoints for unconfigured features return HTTP 503 instead of crashing.*
-
----
-
-## 4. Project 2: Frontend Deployment (`client/`)
-
-### Configure Backend Rewrite
-Before deploying the client, open [`client/vercel.json`](file:///client/vercel.json) and replace the placeholder with your actual deployed backend URL from Step 1:
-
-```json
-{
-  "framework": "vite",
-  "buildCommand": "npm run build",
-  "outputDirectory": "dist",
-  "rewrites": [
-    {
-      "source": "/api/:path*",
-      "destination": "https://YOUR_BACKEND_PROJECT.vercel.app/api/:path*"
-    },
-    {
-      "source": "/(.*)",
-      "destination": "/index.html"
-    }
-  ]
-}
+```yaml
+services:
+  - type: web
+    name: applytogether
+    runtime: node
+    plan: free
+    buildCommand: npm ci --prefix server && npm ci --prefix client && npm run build --prefix client
+    startCommand: npm --prefix server start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_VERSION
+        value: 24.21.0
+      - key: NODE_ENV
+        value: production
+      - key: JWT_EXPIRES_IN
+        value: 7d
+      - key: MONGODB_URI
+        sync: false
+      - key: JWT_SECRET
+        sync: false
+      - key: CLIENT_URL
+        sync: false
+      - key: PUBLIC_APP_URL
+        sync: false
+      - key: CLOUDINARY_CLOUD_NAME
+        sync: false
+      - key: CLOUDINARY_API_KEY
+        sync: false
+      - key: CLOUDINARY_API_SECRET
+        sync: false
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+      - key: GOOGLE_CLIENT_SECRET
+        sync: false
+      - key: GOOGLE_REDIRECT_URI
+        sync: false
+      - key: GOOGLE_TOKEN_ENCRYPTION_KEY
+        sync: false
 ```
 
-### Vercel Project Settings
-| Setting | Value |
-| :--- | :--- |
-| **Project Name** | `applytogether` (or your chosen name) |
-| **Framework Preset** | `Vite` |
-| **Root Directory** | `client` |
-| **Build Command** | `npm run build` |
-| **Output Directory** | `dist` |
-| **Node.js Version** | `24.x` (configured in `client/package.json` engines) |
+### Free Plan Limitations & Operational Notes
+- **Inactivity Spin-Down**: Render's Free instance types spin down after 15 minutes of zero inbound traffic.
+- **Cold Start Latency**: The first request to a spun-down service will incur a ~50-second delay while the container boots.
+- **Ephemeral Disk**: Local disk storage is erased on each restart or deploy. All resumes and attachments must use external storage (Cloudinary).
+- **Outbound IPs**: Render assigns dynamic IPs. MongoDB Atlas must allow connections from `0.0.0.0/0`.
+- **Port Assignment**: Do **not** manually configure `PORT` in Render. Render assigns a dynamic port and sets the `PORT` environment variable automatically, which Express binds to on `0.0.0.0`.
 
-### Frontend Environment Variables
-| Variable Name | Required | Target Environment | Description & Value |
+---
+
+## 3. Required Environment Variables on Render
+
+Configure these variables in the **Render Dashboard** (**Web Service** → **Environment**):
+
+| Variable Name | Required | Description & Format | Example / Format |
 | :--- | :--- | :--- | :--- |
-| `VITE_API_BASE_URL` | Optional | Production | Leave empty or set to `/api`. The frontend defaults to same-origin `/api` in production. |
+| `NODE_ENV` | **Yes** | Set to `production`. | `production` |
+| `MONGODB_URI` | **Yes** | Production MongoDB Atlas connection string. | `mongodb+srv://<user>:<password>@cluster0.xxx.mongodb.net/applytogether` |
+| `JWT_SECRET` | **Yes** | Long, cryptographically random secret string. | `64+ char random string` |
+| `JWT_EXPIRES_IN` | No | JWT token expiry duration (default: `7d`). | `7d` |
+| `CLIENT_URL` | **Yes** | Public HTTPS origin of the service (no trailing slash). | `https://applytogether.onrender.com` |
+| `PUBLIC_APP_URL` | **Yes** | Public HTTPS origin for open tracking pixel generation. | `https://applytogether.onrender.com` |
+| `CLOUDINARY_CLOUD_NAME` | Optional* | Cloudinary cloud identifier for resume uploads. | `your_cloud_name` |
+| `CLOUDINARY_API_KEY` | Optional* | Cloudinary API Key. | `123456789012345` |
+| `CLOUDINARY_API_SECRET` | Optional* | Cloudinary API Secret. | `your_api_secret` |
+| `GOOGLE_CLIENT_ID` | Optional* | Google OAuth 2.0 Client ID for Gmail API sending. | `xxxx.apps.googleusercontent.com` |
+| `GOOGLE_CLIENT_SECRET` | Optional* | Google OAuth 2.0 Client Secret. | `GOCSPX-xxxx` |
+| `GOOGLE_REDIRECT_URI` | Optional* | Full OAuth callback URL. | `https://applytogether.onrender.com/api/gmail/oauth/callback` |
+| `GOOGLE_TOKEN_ENCRYPTION_KEY` | Optional* | Exactly 64 hex characters (32 bytes AES-256 key). | `node -e "console.log(crypto.randomBytes(32).toString('hex'))"` |
+
+*\* Note: Optional services boot safely without crashing; unconfigured features return HTTP 503 upon access.*
 
 ---
 
-## 5. Google Cloud Console Configuration
+## 4. External Services Configuration
 
-For Gmail sending and OAuth connection to work in production:
+### A. MongoDB Atlas
+1. Open [MongoDB Atlas Dashboard](https://cloud.mongodb.com/).
+2. Navigate to **Network Access** → **IP Access List**.
+3. Click **Add IP Address** → Choose **Allow Access from Anywhere** (`0.0.0.0/0`).
+4. In **Database Access**, verify that your database user has read and write permissions to the application database.
 
-1. Go to [Google Cloud Console](https://console.cloud.google.com/) → **APIs & Services** → **Library**.
-   - Search for **Gmail API** and click **Enable**.
-2. Go to **APIs & Services** → **OAuth consent screen**:
-   - **Publishing status**: If in **Testing** mode, navigate to **Test users** and add the Google email addresses of all testing students.
-   - **Scopes**: Ensure the following 3 scopes are added:
-     - `openid`
-     - `.../auth/userinfo.email`
-     - `https://www.googleapis.com/auth/gmail.send`
-   - *Do NOT add `mail.google.com`, `gmail.readonly`, or `gmail.modify`.*
-3. Go to **APIs & Services** → **Credentials** → Select your OAuth 2.0 Web Client ID:
-   - Under **Authorized JavaScript origins**, add:
-     - `http://localhost:5173` (local Vite)
-     - `https://<frontend-project>.vercel.app` (production frontend)
-   - Under **Authorized redirect URIs**, add:
-     - `http://localhost:5000/api/gmail/oauth/callback` (local dev)
-     - `https://<frontend-project>.vercel.app/api/gmail/oauth/callback` (production rewrite)
-     - `https://<backend-project>.vercel.app/api/gmail/oauth/callback` (direct backend fallback)
-4. Click **Save**.
+### B. Google Cloud Console (Gmail API & OAuth)
+1. Open [Google Cloud Console](https://console.cloud.google.com/) → Select your project.
+2. Ensure **Gmail API** is enabled under **APIs & Services** → **Library**.
+3. Go to **APIs & Services** → **Credentials** → Select your OAuth 2.0 Web Client:
+   - **Authorized JavaScript origins**:
+     - `http://localhost:5173` (local Vite dev)
+     - `https://<your-service>.onrender.com` (production Render domain)
+   - **Authorized redirect URIs**:
+     - `http://localhost:5000/api/gmail/oauth/callback` (local backend)
+     - `https://<your-service>.onrender.com/api/gmail/oauth/callback` (production callback)
+4. In **OAuth consent screen**:
+   - Ensure scopes include: `openid`, `.../auth/userinfo.email`, `https://www.googleapis.com/auth/gmail.send`.
+   - If in **Testing** mode, add student Google accounts to the **Test users** list.
 
----
-
-## 6. Email Open Tracking & Payload Restrictions
-
-- **Public HTTPS Domain**: Open tracking requires `PUBLIC_APP_URL` to be a valid public HTTPS origin (e.g., `https://applytogether.vercel.app`).
-  - On localhost or when `PUBLIC_APP_URL` is omitted, tracking is cleanly reported as unavailable in the composer UI.
-  - The unauthenticated tracking pixel (`GET /api/email-tracking/:token.gif`) responds with a 43-byte transparent GIF and strict `Cache-Control: no-store, no-cache, max-age=0` headers.
-  - Already-sent untracked emails cannot have tracking added retroactively.
-- **Vercel 4.5 MB Function Limit**:
-  - Resumes and email draft attachments enforce a 4 MB file limit across both client and server.
-  - Multipart payloads stay safely beneath Vercel's 4.5 MB serverless execution boundary.
+### C. Cloudinary (Resume & Attachment Storage)
+1. Copy **Cloud Name**, **API Key**, and **API Secret** from the [Cloudinary Console](https://console.cloudinary.com/).
+2. Paste them into the Render Web Service environment variables.
 
 ---
 
-## 7. Local Development Quick Reference
+## 5. Local Development Workflow
 
-To run the application locally:
+Both frontend and backend run independently in local development:
 
 ```bash
-# Terminal 1 — Backend (Express on port 5000)
+# Terminal 1 — Backend (Express listening on 0.0.0.0:5000)
 cd server
 npm run dev
 
-# Terminal 2 — Frontend (Vite on port 5173 with proxy to port 5000)
+# Terminal 2 — Frontend (Vite running on port 5173 with proxy to port 5000)
 cd client
 npm run dev
 ```
 
-Run test suite:
+- In development, Vite's proxy forwards all `/api/*` calls from `http://localhost:5173` to `http://localhost:5000`.
+- In production, the React SPA is compiled into `client/dist` and served directly by the Express server on `process.env.PORT`.
+
+---
+
+## 6. Verification & Production Smoke Testing
+
+To test the production build locally before pushing to Render:
+
 ```bash
-cd server
-node --test tests/emailTracking.test.js tests/composerEnhancements.test.js tests/emailApplication.test.js tests/gmail.test.js
+# 1. Build client SPA
+npm ci --prefix server
+npm ci --prefix client
+npm run build --prefix client
+
+# 2. Run backend in production mode from repo root
+npm --prefix server start
 ```
+
+Verify:
+- `GET http://localhost:5000/api/health` → `{"status":"ok", ...}`
+- `GET http://localhost:5000/api/unknown-endpoint` → `{"success":false, "message":"Cannot GET /api/unknown-endpoint"}`
+- `GET http://localhost:5000/` → Serves `index.html`
+- `GET http://localhost:5000/dashboard` → Serves `index.html` (SPA fallback)

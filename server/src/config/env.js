@@ -1,7 +1,14 @@
 import dotenv from 'dotenv';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { z } from 'zod';
 
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+
+// Load environment variables: check process.cwd() first, then server/.env
 dotenv.config();
+dotenv.config({ path: path.resolve(__dirname, '../../.env') });
 
 // Backwards compatibility & normalization: accept legacy names and strip accidental prefixes.
 if (!process.env.MONGODB_URI) {

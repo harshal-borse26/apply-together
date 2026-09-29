@@ -31,10 +31,10 @@ Thumbs.db
 *.njsproj
 *.sln
 *.sw?
-AGENTS.md
-DEPLOYMENT.md
 
-# OpenCode AI Configuration
+AGENTS.md
+.DEPLOYMENT.md
+
 .opencode/
 
 # Vercel

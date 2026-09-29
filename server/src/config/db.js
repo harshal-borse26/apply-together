@@ -3,10 +3,6 @@ import { env } from './env.js';
 
 let cachedPromise = null;
 
-/**
- * Connect to MongoDB and reuse the existing connection / connection promise
- * across serverless invocations to avoid reconnecting on every request.
- */
 export const connectDB = async () => {
   if (mongoose.connection.readyState === 1) {
     return mongoose.connection;
@@ -26,26 +22,40 @@ export const connectDB = async () => {
     })
     .catch(async (error) => {
       cachedPromise = null;
-      console.warn(`[MongoDB] Connection notice: ${error.message}`);
-      if (
-        env.NODE_ENV === 'development' &&
+
+      console.warn(`[MongoDB] Connection failed: ${error.message}`);
+
+      const isRemoteMongoDB =
         !env.MONGODB_URI.includes('localhost') &&
-        !env.MONGODB_URI.includes('127.0.0.1')
-      ) {
-        console.log('[MongoDB] Attempting fallback to local MongoDB (mongodb://localhost:27017/applytogether)...');
+        !env.MONGODB_URI.includes('127.0.0.1');
+
+      if (env.NODE_ENV === 'development' && isRemoteMongoDB) {
+        console.log(
+          '[MongoDB] Trying local fallback: mongodb://localhost:27017/applytogether'
+        );
+
         try {
-          const fallbackConn = await mongoose.connect('mongodb://localhost:27017/applytogether', {
-            serverSelectionTimeoutMS: 3000,
-          });
-          console.log(`[MongoDB] Fallback connected: ${fallbackConn.connection.host}`);
-          return fallbackConn.connection;
-        } catch (fallbackErr) {
-          console.warn(`[MongoDB] Fallback connection failed: ${fallbackErr.message}`);
+          const fallback = await mongoose.connect(
+            'mongodb://localhost:27017/applytogether',
+            {
+              serverSelectionTimeoutMS: 3000,
+            }
+          );
+
+          console.log(
+            `[MongoDB] Local fallback connected: ${fallback.connection.host}`
+          );
+
+          return fallback.connection;
+        } catch (fallbackError) {
+          console.error(
+            `[MongoDB] Local fallback failed: ${fallbackError.message}`
+          );
         }
       }
+
       throw error;
     });
 
   return cachedPromise;
 };
-
