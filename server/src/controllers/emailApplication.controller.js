@@ -41,8 +41,8 @@ import { sanitizeHtml, htmlToPlainText } from '../utils/sanitizeHtml.js';
 import {
   generateTrackingToken,
   hashTrackingToken,
-  isValidPublicHttpsUrl,
   buildTrackingPixelHtml,
+  resolveTrackingBaseUrl,
   DEFAULT_TRACKING_EXPIRY_DAYS,
 } from '../utils/tracking.js';
 import { env } from '../config/env.js';
@@ -158,8 +158,13 @@ export const getEmailOptions = async (req, res, next) => {
     }));
 
     const allowOpenTracking = isSelf ? true : safeConnections.some((c) => c.allowOpenTracking);
-    const publicAppUrl = env.PUBLIC_APP_URL || process.env.PUBLIC_APP_URL || '';
-    const isTrackingConfigured = isValidPublicHttpsUrl(publicAppUrl);
+    const publicAppUrl = resolveTrackingBaseUrl({
+      publicAppUrl: env.PUBLIC_APP_URL || process.env.PUBLIC_APP_URL || '',
+      clientUrl: env.CLIENT_URL || process.env.CLIENT_URL || '',
+      nodeEnv: env.NODE_ENV,
+    });
+    const isTrackingConfigured = Boolean(publicAppUrl);
+    const isProduction = env.NODE_ENV === 'production';
 
     return sendSuccess(res, {
       message: 'Email options retrieved',
@@ -172,6 +177,7 @@ export const getEmailOptions = async (req, res, next) => {
         isSelf,
         allowOpenTracking,
         isTrackingConfigured,
+        isProduction,
         connections: safeConnections,
         resumes: safeResumes,
         recruiterEmail: opp.recruiterEmail || '',
@@ -515,14 +521,19 @@ export const sendEmailApplication = async (req, res, next) => {
     let trackingTokenHash = null;
     let trackingExpiresAt = null;
 
+    const trackingBaseUrl = resolveTrackingBaseUrl({
+      publicAppUrl: env.PUBLIC_APP_URL || process.env.PUBLIC_APP_URL || '',
+      clientUrl: env.CLIENT_URL || process.env.CLIENT_URL || '',
+      nodeEnv: env.NODE_ENV,
+    });
+
     if (trackingEnabled) {
       // 1. For delegated applications, require explicit allowOpenTracking permission.
       // If permission is missing, block tracking without blocking otherwise-authorized sending.
       const isTrackingAuthorized = isSelf || Boolean(delegation?.allowOpenTracking);
 
       // 2. Validate server-side public HTTPS configuration.
-      const publicAppUrl = env.PUBLIC_APP_URL || process.env.PUBLIC_APP_URL || '';
-      const hasValidHttpsUrl = isValidPublicHttpsUrl(publicAppUrl);
+      const hasValidHttpsUrl = Boolean(trackingBaseUrl);
 
       if (isTrackingAuthorized && hasValidHttpsUrl) {
         actualTrackingEnabled = true;
@@ -560,8 +571,7 @@ export const sendEmailApplication = async (req, res, next) => {
     // Plain-text alternative is strictly kept free of tracking URLs.
     let finalHtml = cleanHtml;
     if (actualTrackingEnabled && rawTrackingToken) {
-      const publicAppUrl = env.PUBLIC_APP_URL || process.env.PUBLIC_APP_URL || '';
-      const pixelHtml = buildTrackingPixelHtml(rawTrackingToken, publicAppUrl);
+      const pixelHtml = buildTrackingPixelHtml(rawTrackingToken, trackingBaseUrl);
       finalHtml = cleanHtml ? `${cleanHtml}\n${pixelHtml}` : `<p>${cleanText}</p>\n${pixelHtml}`;
     }
 

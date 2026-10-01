@@ -984,7 +984,9 @@ export const EmailComposer = ({
                   <div className="email-preview__value">
                     {!emailOptions?.isTrackingConfigured ? (
                       <span style={{ color: 'var(--text-3)' }}>
-                        Not tracked — no public HTTPS domain configured (requires PUBLIC_APP_URL)
+                        {emailOptions?.isProduction
+                          ? 'Not tracked — open tracking is temporarily unavailable'
+                          : 'Not tracked — no public HTTPS domain configured (requires PUBLIC_APP_URL)'}
                       </span>
                     ) : trackingEnabled && (isSelf || selectedConnection?.allowOpenTracking) ? (
                       <span style={{ color: 'var(--success)', fontWeight: 500 }}>
@@ -1236,16 +1238,22 @@ export const EmailComposer = ({
                   <input
                     type="checkbox"
                     id="gmail-track-opens-checkbox"
-                    checked={trackingEnabled}
+                    checked={trackingEnabled && Boolean(emailOptions?.isTrackingConfigured)}
                     onChange={(e) => setTrackingEnabled(e.target.checked)}
+                    disabled={!emailOptions?.isTrackingConfigured}
                   />
                   <span className="gmail-tracking-text">
                     Track email opens (approximate)
                   </span>
                 </label>
                 {!emailOptions?.isTrackingConfigured ? (
-                  <p className="gmail-tracking-warning" style={{ color: 'var(--text-3)' }}>
-                    ℹ️ This environment has no public HTTPS application URL (PUBLIC_APP_URL), so no tracking pixel can be attached. The email will still be sent — it just won&apos;t be tracked.
+                  <p
+                    className="gmail-tracking-warning"
+                    style={{ color: emailOptions?.isProduction ? 'var(--warn)' : 'var(--text-3)' }}
+                  >
+                    {emailOptions?.isProduction
+                      ? '⚠️ Open tracking is temporarily unavailable — emails will still be sent, but opens will not be tracked.'
+                      : 'ℹ️ Local development: this environment has no public HTTPS application URL (PUBLIC_APP_URL), so no tracking pixel can be attached. The email will still be sent — it just won\u2019t be tracked.'}
                   </p>
                 ) : (
                   <>

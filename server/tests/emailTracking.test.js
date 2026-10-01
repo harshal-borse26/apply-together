@@ -41,6 +41,8 @@ const {
   hashTrackingToken,
   isValidPublicHttpsUrl,
   buildTrackingPixelHtml,
+  resolvePublicAppUrl,
+  resolveTrackingBaseUrl,
   TRANSPARENT_1X1_GIF,
   DEFAULT_TRACKING_EXPIRY_DAYS,
 } = await import('../src/utils/tracking.js');
@@ -713,5 +715,74 @@ describe('Phase 9: Email Status and Open Detection', () => {
 
     const freshApp = await Application.findById(app._id);
     assert.equal(freshApp.status, 'APPLIED', 'Application status MUST remain APPLIED');
+  });
+
+  // ────────────────────────────────────────────────────────────────────────────
+  // Test 12b: Tracking base URL resolution (PUBLIC_APP_URL / production fallback)
+  // ────────────────────────────────────────────────────────────────────────────
+  it('15. resolveTrackingBaseUrl prefers PUBLIC_APP_URL, falls back to CLIENT_URL only in production, and normalizes inputs', () => {
+    // Normalization: trim, first-of-comma-list, trailing slash removal
+    assert.equal(resolvePublicAppUrl(' https://applytogether.example.com/ '), 'https://applytogether.example.com');
+    assert.equal(resolvePublicAppUrl('https://a.example.com, https://b.example.com'), 'https://a.example.com');
+    assert.equal(resolvePublicAppUrl(''), '');
+    assert.equal(resolvePublicAppUrl(undefined), '');
+    assert.equal(resolvePublicAppUrl(null), '');
+
+    // PUBLIC_APP_URL wins regardless of environment
+    assert.equal(
+      resolveTrackingBaseUrl({
+        publicAppUrl: 'https://applytogether.example.com/',
+        clientUrl: 'http://localhost:5173',
+        nodeEnv: 'development',
+      }),
+      'https://applytogether.example.com'
+    );
+
+    // Production fallback to CLIENT_URL only when it is a valid public HTTPS URL
+    assert.equal(
+      resolveTrackingBaseUrl({
+        publicAppUrl: '',
+        clientUrl: 'https://applytogether.vercel.app',
+        nodeEnv: 'production',
+      }),
+      'https://applytogether.vercel.app'
+    );
+    assert.equal(
+      resolveTrackingBaseUrl({
+        publicAppUrl: '',
+        clientUrl: 'http://localhost:5173',
+        nodeEnv: 'production',
+      }),
+      '',
+      'Localhost CLIENT_URL must never become a tracking base'
+    );
+    assert.equal(
+      resolveTrackingBaseUrl({
+        publicAppUrl: 'not-a-url',
+        clientUrl: 'https://applytogether.vercel.app',
+        nodeEnv: 'production',
+      }),
+      'https://applytogether.vercel.app',
+      'Invalid PUBLIC_APP_URL falls through to the production fallback'
+    );
+
+    // No CLIENT_URL fallback outside production (local dev and tests stay unconfigured)
+    assert.equal(
+      resolveTrackingBaseUrl({
+        publicAppUrl: '',
+        clientUrl: 'https://applytogether.vercel.app',
+        nodeEnv: 'development',
+      }),
+      ''
+    );
+    assert.equal(
+      resolveTrackingBaseUrl({
+        publicAppUrl: '',
+        clientUrl: 'https://applytogether.vercel.app',
+        nodeEnv: 'test',
+      }),
+      ''
+    );
+    assert.equal(resolveTrackingBaseUrl({ nodeEnv: 'production' }), '');
   });
 });

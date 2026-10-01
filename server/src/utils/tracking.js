@@ -82,6 +82,55 @@ export const isValidPublicHttpsUrl = (urlStr) => {
 };
 
 /**
+ * Normalize a PUBLIC_APP_URL-style configuration value.
+ * Supports comma-separated entries (first wins), trims whitespace and
+ * removes trailing slashes so pixel URLs join cleanly.
+ *
+ * @param {string} rawValue
+ * @returns {string}
+ */
+export const resolvePublicAppUrl = (rawValue) => {
+  if (!rawValue || typeof rawValue !== 'string') return '';
+  const [first] = rawValue.split(',');
+  return first.trim().replace(/\/+$/, '');
+};
+
+/**
+ * Resolve the absolute base URL used to build tracking pixel URLs.
+ *
+ * Resolution order:
+ *   1. PUBLIC_APP_URL (normalized) – must pass isValidPublicHttpsUrl.
+ *   2. Only when NODE_ENV === 'production': CLIENT_URL, and only if it is
+ *      itself a valid public HTTPS URL (double-gated safety net so local
+ *      development never silently points tracking at localhost).
+ *
+ * @param {Object} options
+ * @param {string} options.publicAppUrl Raw PUBLIC_APP_URL config value.
+ * @param {string} options.clientUrl Raw CLIENT_URL config value.
+ * @param {string} options.nodeEnv Current NODE_ENV.
+ * @returns {string} Normalized HTTPS base URL, or '' when not configured.
+ */
+export const resolveTrackingBaseUrl = ({
+  publicAppUrl,
+  clientUrl,
+  nodeEnv = process.env.NODE_ENV,
+} = {}) => {
+  const normalizedPublic = resolvePublicAppUrl(publicAppUrl);
+  if (isValidPublicHttpsUrl(normalizedPublic)) {
+    return normalizedPublic;
+  }
+
+  if (nodeEnv === 'production') {
+    const fallback = resolvePublicAppUrl(clientUrl);
+    if (isValidPublicHttpsUrl(fallback)) {
+      return fallback;
+    }
+  }
+
+  return '';
+};
+
+/**
  * Builds the HTML image tag for the 1x1 transparent tracking pixel.
  *
  * @param {string} token Raw tracking token

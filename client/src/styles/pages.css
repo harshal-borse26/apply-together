@@ -463,6 +463,7 @@
 
 .opportunity-card {
   position: relative;
+  min-width: 0;
   display: flex;
   flex-direction: column;
   gap: 13px;
@@ -603,6 +604,9 @@
 .opp-doc {
   display: flex;
   flex-direction: column;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
   background: var(--surface);
   border: 1px solid var(--line);
   border-radius: var(--radius-xl);
@@ -616,9 +620,8 @@
 }
 
 .opp-doc .crumbs__current {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 /* header */
@@ -642,6 +645,7 @@
   font-weight: 800;
   letter-spacing: 0.06em;
   color: var(--brand-strong);
+  overflow-wrap: anywhere;
 }
 
 .opp-hero__title-row {
@@ -655,6 +659,7 @@
   margin: 0;
   font-size: clamp(27px, 3.2vw, 36px);
   line-height: 1.12;
+  overflow-wrap: anywhere;
 }
 
 .opp-hero__actions {
@@ -1597,6 +1602,16 @@ body:has(.gmail-page),
 
 /* responsive */
 @media (max-width: 700px) {
+  .gmail-page .page-header__actions {
+    width: 100%;
+    gap: 10px;
+  }
+
+  .gmail-page .page-header__actions > * {
+    flex: 1;
+    justify-content: center;
+  }
+
   .gmail-connect-bar {
     flex-direction: column;
     align-items: stretch;
@@ -1614,6 +1629,11 @@ body:has(.gmail-page),
 
   .gmail-card__actions {
     width: 100%;
+  }
+
+  .gmail-card__actions > * {
+    flex: 1;
+    justify-content: center;
   }
 
   .gmail-delegation__row {
@@ -1803,6 +1823,7 @@ body:has(.gmail-page),
   flex-direction: column;
   overflow: hidden;
   overflow-y: auto;
+  overscroll-behavior: contain;
   background: var(--surface);
   min-height: 0;
   scrollbar-width: thin;
@@ -2032,6 +2053,7 @@ body:has(.gmail-page),
 .gmail-recipient-actions {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 6px;
 }
 
@@ -2453,6 +2475,9 @@ body:has(.gmail-page),
 
 /* bottom toolbar */
 .gmail-toolbar {
+  position: sticky;
+  bottom: 0;
+  z-index: 5;
   padding: 10px 14px;
   background: #F8FAFC;
   border-top: 1px solid var(--line);
@@ -2985,16 +3010,16 @@ body:has(.gmail-page),
 
 @media (max-width: 760px) {
   .opportunities-grid__list {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .email-preview__row {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     gap: 3px;
   }
 
   .apply-row {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     gap: 16px;
   }
 
@@ -3016,7 +3041,7 @@ body:has(.gmail-page),
   }
 
   .resume-upload__row {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     align-items: stretch;
   }
 
@@ -3027,11 +3052,11 @@ body:has(.gmail-page),
 
 @media (max-width: 640px) {
   .quick-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .dash-trio {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .dash-trio > :last-child {
@@ -3039,7 +3064,7 @@ body:has(.gmail-page),
   }
 
   .filters-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .gmail-card__header {
@@ -3048,7 +3073,22 @@ body:has(.gmail-page),
   }
 
   .gmail-toolbar {
+    flex-wrap: wrap;
     padding-bottom: max(12px, env(safe-area-inset-bottom, 12px));
+  }
+
+  .gmail-toolbar__right {
+    margin-left: auto;
+  }
+
+  .gmail-send-btn,
+  .gmail-action-secondary-btn {
+    height: 44px;
+  }
+
+  .gmail-discard-btn {
+    width: 44px;
+    height: 44px;
   }
 
   .gmail-meta-row {
@@ -3065,20 +3105,40 @@ body:has(.gmail-page),
   .gmail-floating-window {
     position: fixed !important;
     inset: 0 !important;
-    width: 100vw !important;
-    height: 100vh !important;
-    max-width: 100vw !important;
-    max-height: 100vh !important;
+    width: auto !important;
+    max-width: none !important;
+    height: 100dvh !important;
+    max-height: none !important;
     border-radius: 0 !important;
     border: none !important;
   }
 
+  .gmail-floating-window:not(.gmail-floating-window--minimized) .gmail-header {
+    height: calc(46px + env(safe-area-inset-top, 0px));
+    min-height: calc(46px + env(safe-area-inset-top, 0px));
+    padding-top: env(safe-area-inset-top, 0px);
+  }
+
   .gmail-floating-window--minimized {
-    inset: auto 0 0 auto !important;
-    width: 100vw !important;
+    inset: auto 0 0 0 !important;
+    width: auto !important;
     height: 48px !important;
     max-height: 48px !important;
     border-radius: 0 !important;
+  }
+
+  .gmail-attachment-chip {
+    max-width: 100%;
+    flex-wrap: wrap;
+    row-gap: 4px;
+  }
+
+  .gmail-attachment-filename {
+    max-width: 46vw;
+  }
+
+  .gmail-attachment-select {
+    max-width: 42vw;
   }
 }
 
@@ -3121,6 +3181,7 @@ body:has(.gmail-page),
 .crumbs {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 9px;
   margin-bottom: 14px;
   font-size: 12px;
@@ -3355,7 +3416,7 @@ body:has(.gmail-page),
 
 .opp-form__grid {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   column-gap: 18px;
 }
 
@@ -3435,7 +3496,7 @@ body:has(.gmail-page),
 
 .apply-type__grid {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: 12px;
 }
 
@@ -3558,20 +3619,27 @@ body:has(.gmail-page),
 
   .opp-form__grid,
   .apply-type__grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .opp-formbar {
     flex-direction: column-reverse;
     align-items: stretch;
+    flex-wrap: nowrap;
+  }
+
+  .opp-formbar__start,
+  .opp-formbar__actions {
+    min-width: 0;
   }
 
   .opp-formbar__actions {
     margin-left: 0;
+    flex-wrap: wrap;
   }
 
   .opp-formbar__actions > * {
-    flex: 1;
+    flex: 1 1 auto;
     justify-content: center;
   }
 
@@ -3942,7 +4010,7 @@ body:has(.gmail-page),
   }
 
   .my-application__grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .my-application__cell + .my-application__cell {
