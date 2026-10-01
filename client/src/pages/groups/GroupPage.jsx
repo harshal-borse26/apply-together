@@ -94,15 +94,23 @@ const GroupPage = () => {
   return (
     <div className="auth-shell">
       <div className="auth-card auth-card--wide">
-        <div className="page-header">
-          <div>
-            <span className="auth-badge">Phase 3 · Group</span>
-            <h1 className="auth-title">{group.name}</h1>
+        <nav className="crumbs" aria-label="Breadcrumb">
+          <Link className="crumbs__link" to="/home">Home</Link>
+          <span className="crumbs__sep" aria-hidden="true">›</span>
+          <span className="crumbs__current">Group</span>
+        </nav>
+
+        <div className="page-header group-head">
+          <div className="group-head__copy">
+            <span className="dash-kicker">Group workspace</span>
+            <div className="group-head__title">
+              <h1 className="auth-title">{group.name}</h1>
+              <span className="group-role">Your role: {role}</span>
+            </div>
             <p className="auth-subtitle">
               {isOwner
                 ? 'You own this group. Send invitation links to bring members in.'
                 : 'You are a member of this group.'}
-              <span className="group-role"> Your role: {role}</span>
             </p>
           </div>
           <div className="page-header__actions">
@@ -115,7 +123,7 @@ const GroupPage = () => {
             <Link className="btn-ghost" to="/resumes">
               Resumes
             </Link>
-            <button className="btn-ghost" type="button" onClick={handleLeave} disabled={busy}>
+            <button className="btn-ghost btn-danger" type="button" onClick={handleLeave} disabled={busy}>
               {busy ? 'Leaving...' : 'Leave group'}
             </button>
           </div>
@@ -132,49 +140,63 @@ const GroupPage = () => {
           </div>
         )}
 
-        {isOwner && pendingInviteUrl && (
-          <div className="invite-box">
-            <div className="invite-box__grow">
-              <span className="invite-box__label">Invitation link for {pendingInviteUrl.email}</span>
-              <input
-                id="invitation-link"
-                className="auth-input auth-input--code invite-box__input"
-                type="text"
-                readOnly
-                value={pendingInviteUrl.url}
-                onFocus={(e) => e.target.select()}
-              />
-            </div>
-            <div className="invite-box__actions">
-              <button
-                type="button"
-                className="btn-ghost"
-                onClick={() => {
-                  navigator.clipboard?.writeText(pendingInviteUrl.url).then(
-                    () => setNotice('Invitation link copied to clipboard.'),
-                    () => setError('Could not copy the invitation link.')
-                  );
-                }}
-              >
-                Copy
-              </button>
-              <button
-                type="button"
-                className="btn-ghost"
-                onClick={() => setPendingInviteUrl(null)}
-              >
-                Dismiss
-              </button>
-            </div>
-          </div>
-        )}
-
         {isOwner && (
-          <div className="invite-section">
-            <h2 className="section-title">Invitations</h2>
-            <button className="btn-ghost" type="button" onClick={() => setShowInviteForm(!showInviteForm)}>
-              {showInviteForm ? 'Cancel' : 'Invite member'}
-            </button>
+          <section className="dash-panel">
+            <div className="panel-head">
+              <div className="panel-head__copy">
+                <h2 className="section-title">Invitations</h2>
+                <p className="panel-head__sub">
+                  One-time links for the people you invite — each link can be used once.
+                </p>
+              </div>
+              <button
+                className="btn-brand"
+                type="button"
+                onClick={() => setShowInviteForm(!showInviteForm)}
+              >
+                {showInviteForm ? 'Cancel' : 'Invite member'}
+              </button>
+            </div>
+
+            {pendingInviteUrl && (
+              <div className="invite-link-card">
+                <div className="invite-box__grow">
+                  <span className="invite-box__label">Invitation link for {pendingInviteUrl.email}</span>
+                  <input
+                    id="invitation-link"
+                    className="auth-input auth-input--code invite-box__input"
+                    type="text"
+                    readOnly
+                    value={pendingInviteUrl.url}
+                    onFocus={(e) => e.target.select()}
+                  />
+                  <p className="invite-link-card__hint">
+                    Copy it now — it will not be shown again after you dismiss it.
+                  </p>
+                </div>
+                <div className="invite-box__actions">
+                  <button
+                    type="button"
+                    className="btn-ghost"
+                    onClick={() => {
+                      navigator.clipboard?.writeText(pendingInviteUrl.url).then(
+                        () => setNotice('Invitation link copied to clipboard.'),
+                        () => setError('Could not copy the invitation link.')
+                      );
+                    }}
+                  >
+                    Copy
+                  </button>
+                  <button
+                    type="button"
+                    className="btn-ghost"
+                    onClick={() => setPendingInviteUrl(null)}
+                  >
+                    Dismiss
+                  </button>
+                </div>
+              </div>
+            )}
 
             {showInviteForm && (
               <form onSubmit={handleCreateInvitation} className="invite-form">
@@ -238,23 +260,34 @@ const GroupPage = () => {
                 </ul>
               </div>
             )}
-          </div>
+
+            {!pendingInviteUrl && !showInviteForm && invitations.length === 0 && (
+              <p className="panel-empty">
+                No invitations yet — invite a classmate to get started.
+              </p>
+            )}
+          </section>
         )}
 
-        <h2 className="section-title">
-          Members <span className="section-title__count">{members.length}</span>
-        </h2>
-        <MembersList
-          members={members}
-          currentUserId={user?.id}
-          canRemove={isOwner}
-          onRemove={handleRemove}
-          removingId={removingId}
-        />
-
-        <p className="auth-alt">
-          <Link to="/home">Back to home</Link>
-        </p>
+        <section className="dash-panel">
+          <div className="panel-head">
+            <div className="panel-head__copy">
+              <h2 className="section-title">
+                Members <span className="section-title__count">{members.length}</span>
+              </h2>
+              <p className="panel-head__sub">
+                Everyone who can see and share opportunities in this workspace.
+              </p>
+            </div>
+          </div>
+          <MembersList
+            members={members}
+            currentUserId={user?.id}
+            canRemove={isOwner}
+            onRemove={handleRemove}
+            removingId={removingId}
+          />
+        </section>
       </div>
     </div>
   );

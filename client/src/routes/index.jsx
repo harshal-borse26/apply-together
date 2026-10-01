@@ -4,6 +4,7 @@ import ProtectedRoute from '../components/common/ProtectedRoute.jsx';
 import GuestRoute from '../components/common/GuestRoute.jsx';
 import SessionLoading from '../components/common/SessionLoading.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
+import AppShell from '../layouts/AppShell.jsx';
 import LoginPage from '../pages/auth/LoginPage.jsx';
 import RegisterPage from '../pages/auth/RegisterPage.jsx';
 import HomePage from '../pages/dashboard/HomePage.jsx';
@@ -22,6 +23,12 @@ const RootRedirect = () => {
   if (loading) return <SessionLoading />;
   return <Navigate to={user ? '/home' : '/login'} replace />;
 };
+
+const ProtectedLayout = () => (
+  <ProtectedRoute>
+    <AppShell />
+  </ProtectedRoute>
+);
 
 const router = createBrowserRouter([
   {
@@ -45,84 +52,25 @@ const router = createBrowserRouter([
     ),
   },
   {
-    path: '/home',
-    element: (
-      <ProtectedRoute>
-        <HomePage />
-      </ProtectedRoute>
-    ),
-  },
-  {
-    path: '/group',
-    element: (
-      <ProtectedRoute>
-        <GroupPage />
-      </ProtectedRoute>
-    ),
-  },
-  {
-    path: '/my-applications',
-    element: (
-      <ProtectedRoute>
-        <MyApplicationsPage />
-      </ProtectedRoute>
-    ),
-  },
-  {
-    path: '/resumes',
-    element: (
-      <ProtectedRoute>
-        <ResumesPage />
-      </ProtectedRoute>
-    ),
-  },
-  {
-    path: '/group/setup',
-    element: (
-      <ProtectedRoute>
-        <GroupSetupPage />
-      </ProtectedRoute>
-    ),
-  },
-  {
-    path: '/group/:groupId/opportunities',
-    element: (
-      <ProtectedRoute>
-        <OpportunitiesPage />
-      </ProtectedRoute>
-    ),
-  },
-  {
-    path: '/group/:groupId/opportunities/new',
-    element: (
-      <ProtectedRoute>
-        <CreateOpportunityPage />
-      </ProtectedRoute>
-    ),
-  },
-  {
-    path: '/group/:groupId/opportunities/:opportunityId/edit',
-    element: (
-      <ProtectedRoute>
-        <EditOpportunityPage />
-      </ProtectedRoute>
-    ),
-  },
-  {
-    path: '/group/:groupId/opportunities/:opportunityId',
-    element: (
-      <ProtectedRoute>
-        <OpportunityDetailsPage />
-      </ProtectedRoute>
-    ),
-  },
-  {
-    path: '/settings/gmail',
-    element: (
-      <ProtectedRoute>
-        <GmailSettingsPage />
-      </ProtectedRoute>
-    ),
+    element: <ProtectedLayout />,
+    children: [
+      { path: '/home', element: <HomePage /> },
+      { path: '/group', element: <GroupPage /> },
+      { path: '/my-applications', element: <MyApplicationsPage /> },
+      { path: '/resumes', element: <ResumesPage /> },
+      { path: '/group/setup', element: <GroupSetupPage /> },
+      { path: '/group/:groupId/opportunities', element: <OpportunitiesPage /> },
+      { path: '/group/:groupId/opportunities/new', element: <CreateOpportunityPage /> },
+      {
+        path: '/group/:groupId/opportunities/:opportunityId/edit',
+        element: <EditOpportunityPage />,
+      },
+      {
+        path: '/group/:groupId/opportunities/:opportunityId',
+        element: <OpportunityDetailsPage />,
+      },
+      { path: '/settings/gmail', element: <GmailSettingsPage /> },
+    ],
   },
   {
     path: '*',

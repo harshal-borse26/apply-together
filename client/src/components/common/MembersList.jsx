@@ -7,10 +7,23 @@ const formatJoinedDate = (value) => {
   return date.toLocaleDateString();
 };
 
+const initialsOf = (name) => {
+  const parts = String(name || '').trim().split(/\s+/).filter(Boolean);
+  if (!parts.length) return '?';
+  const letters = parts.length === 1 ? parts[0] : `${parts[0][0]}${parts[parts.length - 1][0]}`;
+  return letters.slice(0, 2).toUpperCase();
+};
+
 const MembersList = ({ members, currentUserId, canRemove = false, onRemove, removingId = null }) => (
   <ul className="member-list">
     {members.map((member) => (
       <li className="member-row" key={member.id}>
+        <span
+          className={`member-row__avatar${member.role === 'owner' ? ' member-row__avatar--owner' : ''}`}
+          aria-hidden="true"
+        >
+          {initialsOf(member.name)}
+        </span>
         <div className="member-row__info">
           <span className="member-row__name">
             {member.name}

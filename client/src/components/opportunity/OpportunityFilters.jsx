@@ -1,12 +1,12 @@
 import React from 'react';
 
 const OpportunityFilters = ({ filters, onFilterChange, onReset, total }) => {
-  const hasActiveFilters = Boolean(
-    filters.search ||
-      filters.applicationType ||
-      filters.deadlineStatus ||
-      filters.sort !== 'newest'
-  );
+  const activeCount = [
+    filters.search,
+    filters.applicationType,
+    filters.deadlineStatus,
+    filters.sort !== 'newest' ? filters.sort : '',
+  ].filter(Boolean).length;
 
   const change = (key) => (event) => onFilterChange(key, event.target.value);
 
@@ -14,11 +14,16 @@ const OpportunityFilters = ({ filters, onFilterChange, onReset, total }) => {
     <div className="opportunity-filters">
       <div className="filters-header">
         <h3 className="filters-title">
-          Filters <span className="filters-count">({total})</span>
+          Filters
+          {activeCount > 0 && (
+            <span className="filters-count">
+              {activeCount} active
+            </span>
+          )}
         </h3>
-        {hasActiveFilters && (
+        {activeCount > 0 && (
           <button type="button" className="btn-ghost btn-sm" onClick={onReset}>
-            Reset
+            Reset all
           </button>
         )}
       </div>

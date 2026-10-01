@@ -70,12 +70,14 @@ const SubmissionHistory = ({ groupId, opportunityId, refreshTrigger }) => {
   };
 
   return (
-    <div className="detail-section submission-history">
+    <section className="detail-block submission-history" aria-labelledby="submission-history-title">
       <div className="submission-history__header">
-        <div>
-          <h3 className="section-title">Submission History</h3>
+        <div className="submission-history__header-copy">
+          <h3 className="section-title" id="submission-history-title">
+            Submission History
+          </h3>
           <p className="submission-history__hint">
-            History of email application attempts for this opportunity.
+            Email applications your group has sent for this opportunity.
           </p>
         </div>
         <button
@@ -85,7 +87,7 @@ const SubmissionHistory = ({ groupId, opportunityId, refreshTrigger }) => {
           disabled={loading}
           aria-label="Refresh submission history"
         >
-          {loading ? 'Refreshing...' : '↻ Refresh'}
+          {loading ? 'Refreshing...' : 'Refresh'}
         </button>
       </div>
 
@@ -103,22 +105,21 @@ const SubmissionHistory = ({ groupId, opportunityId, refreshTrigger }) => {
       )}
 
       {!loading && !error && submissions.length === 0 && (
-        <div className="empty-state submission-history__empty">
-          <p>No email application attempts recorded for this opportunity yet.</p>
+        <div className="submission-history__empty">
+          No email application attempts recorded for this opportunity yet.
         </div>
       )}
 
       {submissions.length > 0 && (
-        <div className="submission-history__list">
+        <ol className="submission-timeline">
           {submissions.map((sub) => {
             const isAuthorized = Boolean(sub.recipientEmail);
             const isUnknown = sub.status === 'UNKNOWN';
             const isFailed = sub.status === 'FAILED';
-            const isSent = sub.status === 'SENT';
             const isExpanded = expandedId === sub.id;
 
             return (
-              <div
+              <li
                 key={sub.id}
                 className={`submission-card submission-card--${sub.status.toLowerCase()}`}
               >
@@ -133,10 +134,15 @@ const SubmissionHistory = ({ groupId, opportunityId, refreshTrigger }) => {
                     {sub.submittedByName &&
                       sub.submittedByName !== sub.applicantName && (
                         <span className="submission-card__submitter">
-                          via {sub.submittedByName}
+                          sent by {sub.submittedByName}
                           {sub.submittedBy === String(user?.id) ? ' (you)' : ''}
                         </span>
                       )}
+                    {isAuthorized && sub.recipientEmail && (
+                      <span className="submission-card__recipient">
+                        to {sub.recipientEmail}
+                      </span>
+                    )}
                     <span className="submission-card__date">
                       {sub.sentAt ? formatDate(sub.sentAt) : formatDate(sub.createdAt)}
                     </span>
@@ -285,12 +291,12 @@ const SubmissionHistory = ({ groupId, opportunityId, refreshTrigger }) => {
                     </div>
                   </div>
                 )}
-              </div>
+              </li>
             );
           })}
-        </div>
+        </ol>
       )}
-    </div>
+    </section>
   );
 };
 

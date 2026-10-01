@@ -69,17 +69,25 @@ const ApplicationStatusSection = ({ groupId, opportunityId }) => {
   };
 
   return (
-    <div className="detail-section application-status">
+    <section className="detail-block application-status" aria-labelledby="application-status-title">
       <div className="application-status__header">
-        <h3 className="section-title">Application status</h3>
-        <p className="application-status__hint">
-          Your status is visible to every active member. You can change your own status at any time.
-        </p>
+        <div className="application-status__header-copy">
+          <h3 className="section-title" id="application-status-title">
+            Application status
+          </h3>
+          <p className="application-status__hint">
+            Your status is visible to every active member. You can change your own status at any time.
+          </p>
+        </div>
       </div>
 
       <div className="application-status__controls">
-        <span className="filter-label">Your status</span>
-        <div className="status-segments" role="group" aria-label="Set your application status">
+        <span className="filter-label" id="own-status-label">Your status</span>
+        <div
+          className="status-segments"
+          role="group"
+          aria-labelledby="own-status-label"
+        >
           {APPLICATION_STATUS_OPTIONS.map((status) => (
             <button
               key={status}
@@ -95,10 +103,12 @@ const ApplicationStatusSection = ({ groupId, opportunityId }) => {
         </div>
         {saving && <span className="application-status__saving">Saving...</span>}
         {!ownRow?.hasRecord && !loading && !error && (
-          <span className="application-status__hint">You have not recorded a status yet.</span>
+          <span className="application-status__hint application-status__hint--inline">
+            You have not recorded a status yet.
+          </span>
         )}
         {ownRow?.hasRecord && ownRow.recordedAt && (
-          <span className="application-status__hint">
+          <span className="application-status__hint application-status__hint--inline">
             Last updated {formatDate(ownRow.recordedAt)}
           </span>
         )}
@@ -135,46 +145,54 @@ const ApplicationStatusSection = ({ groupId, opportunityId }) => {
       )}
 
       {!loading && !error && rows.length > 0 && (
-        <table className="status-table">
-          <caption className="sr-only">
-            Application status of every active group member for this opportunity
-          </caption>
-          <thead>
-            <tr>
-              <th scope="col">Member</th>
-              <th scope="col">Status</th>
-              <th scope="col">Updated</th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((row) => (
-              <tr
-                key={row.memberId}
-                className={row.memberId === String(user?.id) ? 'status-table__row--you' : undefined}
-              >
-                <td>
-                  <span className="status-table__name">
-                    {row.name}
-                    {row.memberId === String(user?.id) && (
-                      <span className="member-row__you"> (you)</span>
-                    )}
-                  </span>
-                  <span className="status-table__email">{row.email}</span>
-                </td>
-                <td>
-                  <span className={`application-badge application-badge--${row.status.toLowerCase()}`}>
-                    {getApplicationStatusLabel(row.status)}
-                  </span>
-                </td>
-                <td className="status-table__date">
-                  {row.recordedAt ? formatDate(row.recordedAt) : '—'}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <div className="application-status__members">
+          <div className="application-status__members-head">
+            <h4 className="application-status__members-title">Group members</h4>
+            <span className="application-status__count">{rows.length}</span>
+          </div>
+          <div className="status-table__scroll">
+            <table className="status-table">
+              <caption className="sr-only">
+                Application status of every active group member for this opportunity
+              </caption>
+              <thead>
+                <tr>
+                  <th scope="col">Member</th>
+                  <th scope="col">Status</th>
+                  <th scope="col">Updated</th>
+                </tr>
+              </thead>
+              <tbody>
+                {rows.map((row) => (
+                  <tr
+                    key={row.memberId}
+                    className={row.memberId === String(user?.id) ? 'status-table__row--you' : undefined}
+                  >
+                    <td>
+                      <span className="status-table__name">
+                        {row.name}
+                        {row.memberId === String(user?.id) && (
+                          <span className="member-row__you"> (you)</span>
+                        )}
+                      </span>
+                      <span className="status-table__email">{row.email}</span>
+                    </td>
+                    <td>
+                      <span className={`application-badge application-badge--${row.status.toLowerCase()}`}>
+                        {getApplicationStatusLabel(row.status)}
+                      </span>
+                    </td>
+                    <td className="status-table__date">
+                      {row.recordedAt ? formatDate(row.recordedAt) : '—'}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
       )}
-    </div>
+    </section>
   );
 };
 

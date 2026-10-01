@@ -103,29 +103,50 @@ const EditOpportunityContent = () => {
 
   return (
     <div className="auth-shell">
-      <div className="auth-card auth-card--wide">
-        <h1 className="auth-title">Edit Opportunity</h1>
-        <p className="auth-subtitle">{opportunity.company}</p>
+      <nav className="crumbs" aria-label="Breadcrumb">
+        <Link className="crumbs__link" to={opportunityPaths.list(groupId)}>Opportunities</Link>
+        <span className="crumbs__sep" aria-hidden="true">›</span>
+        <span className="crumbs__current">Edit</span>
+      </nav>
 
-        {error && (
-          <div className="auth-error" role="alert">
-            {error}
-          </div>
-        )}
+      <div className="page-header opp-head">
+        <div>
+          <h1 className="auth-title">Edit opportunity</h1>
+          <p className="auth-subtitle">
+            {opportunity.company} · {opportunity.role}
+          </p>
+        </div>
+      </div>
 
-        <OpportunityForm
-          form={form}
-          fieldErrors={fieldErrors}
-          onChange={handleChange}
-          onSubmit={handleSubmit}
-          busy={busy}
-          submitLabel="Save Changes"
-          busyLabel="Saving..."
-        />
+      <div className="opp-layout opp-layout--single">
+        <main className="opp-main">
+          <h2 className="section-title">Opportunity details</h2>
+          <p className="opp-main__sub">Update the details — members see your changes right away.</p>
 
-        <p className="auth-alt">
-          <Link to={opportunityPaths.detail(groupId, opportunityId)}>Cancel</Link>
-        </p>
+          {error && (
+            <div className="auth-error" role="alert">
+              {error}
+            </div>
+          )}
+
+          <OpportunityForm
+            form={form}
+            fieldErrors={fieldErrors}
+            onChange={handleChange}
+            onSubmit={handleSubmit}
+            busy={busy}
+            submitLabel="Save Changes"
+            busyLabel="Saving..."
+            footerStart={
+              <Link className="formbar-link" to={opportunityPaths.detail(groupId, opportunityId)}>
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <path d="M19 12H5M12 19l-7-7 7-7" />
+                </svg>
+                Back to opportunity
+              </Link>
+            }
+          />
+        </main>
       </div>
     </div>
   );

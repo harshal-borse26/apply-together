@@ -45,36 +45,37 @@ const OpportunityCard = ({ opportunity, groupId, onEdit, onDelete, canEdit, canD
           <h3 className="opportunity-card__company">{opportunity.company}</h3>
           <span className="opportunity-card__role">{opportunity.role}</span>
         </div>
-        <div className="opportunity-card__status">
-          <span className={`status-badge status-badge--${status}`}>
-            {getDeadlineStatusLabel(status)}
-          </span>
-        </div>
+        <span className={`status-badge status-badge--${status}`}>
+          {getDeadlineStatusLabel(status)}
+        </span>
       </div>
 
-      {opportunity.location && (
-        <div className="opportunity-card__location">
-          <span className="location-icon" aria-hidden="true">📍</span>
-          <span>{opportunity.location}</span>
-        </div>
-      )}
+      <div className="opportunity-card__chips">
+        {opportunity.location && (
+          <span className="opportunity-card__chip">
+            <span aria-hidden="true">📍</span>
+            {opportunity.location}
+          </span>
+        )}
+        <span
+          className={`opportunity-card__chip opportunity-card__chip--type type-${opportunity.applicationType.toLowerCase()}`}
+        >
+          {opportunity.applicationType === 'LINK' ? '🔗 Link' : '📧 Email'}
+        </span>
+        <span className="opportunity-card__chip">
+          <span aria-hidden="true">📅</span>
+          {opportunity.deadline ? formatDate(opportunity.deadline) : 'No deadline'}
+        </span>
+      </div>
 
       {opportunity.description && (
         <p className="opportunity-card__description">{opportunity.description}</p>
       )}
 
       <div className="opportunity-card__footer">
-        <div className="opportunity-card__details">
-          <span className="opportunity-card__deadline">
-            📅 {opportunity.deadline ? formatDate(opportunity.deadline) : 'No deadline'}
-          </span>
-          <span className={`opportunity-card__type type-${opportunity.applicationType.toLowerCase()}`}>
-            {opportunity.applicationType === 'LINK' ? '🔗 Link' : '📧 Email'}
-          </span>
-          {opportunity.creator?.name && (
-            <span className="opportunity-card__creator">Added by {opportunity.creator.name}</span>
-          )}
-        </div>
+        <span className="opportunity-card__creator">
+          {opportunity.creator?.name ? `Added by ${opportunity.creator.name}` : ''}
+        </span>
 
         {(canEdit || canDelete) && (
           <div className="opportunity-card__actions">

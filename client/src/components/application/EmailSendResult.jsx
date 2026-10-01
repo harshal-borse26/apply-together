@@ -118,11 +118,11 @@ const EmailSendResult = ({
             <span className="email-preview__label">Email Tracking</span>
             <span className="email-preview__value">
               {submission.trackingEnabled ? (
-                <span style={{ color: '#10b981', fontWeight: 500 }}>
+                <span style={{ color: 'var(--success)', fontWeight: 500 }}>
                   Enabled (No open detected yet)
                 </span>
               ) : (
-                <span style={{ color: '#94a3b8' }}>Not tracked</span>
+                <span style={{ color: 'var(--text-3)' }}>Not tracked</span>
               )}
             </span>
           </div>

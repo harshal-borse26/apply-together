@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { resumeService } from '../../services/resume.service.js';
 import { getApiErrorMessage } from '../../utils/apiError.js';
@@ -36,6 +36,8 @@ const ResumesPage = () => {
   const [notice, setNotice] = useState('');
   const [error, setError] = useState('');
   const [pendingId, setPendingId] = useState(null);
+
+  const fileInputRef = useRef(null);
 
   const fetchResumes = useCallback(async () => {
     setLoading(true);
@@ -101,6 +103,8 @@ const ResumesPage = () => {
       setNotice('Resume uploaded.');
       setFile(null);
       setLabel('');
+      // The file input is uncontrolled: reset its native value too.
+      if (fileInputRef.current) fileInputRef.current.value = '';
       // Refresh so the first upload visibly becomes the default.
       await fetchResumes();
     } catch (err) {
@@ -162,10 +166,18 @@ const ResumesPage = () => {
   return (
     <div className="auth-shell">
       <div className="auth-card auth-card--wide">
+        <nav className="crumbs" aria-label="Breadcrumb">
+          <Link className="crumbs__link" to="/home">Home</Link>
+          <span className="crumbs__sep" aria-hidden="true">›</span>
+          <span className="crumbs__current">Resumes</span>
+        </nav>
+
         <div className="page-header">
-          <div>
-            <span className="auth-badge">Phase 6 · Resumes</span>
-            <h1 className="auth-title">Resume Management</h1>
+          <div className="page-header__copy">
+            <span className="dash-kicker">Resume vault</span>
+            <div className="page-header__title">
+              <h1 className="auth-title">Resume Management</h1>
+            </div>
             <p className="auth-subtitle">
               Upload the PDF resumes you want to apply with. Your default resume is used first.
             </p>
@@ -193,41 +205,59 @@ const ResumesPage = () => {
         )}
 
         <form className="resume-upload" onSubmit={handleUpload} noValidate>
-          <div className="resume-upload__field">
-            <label className="filter-label" htmlFor="resume-file">
-              Resume PDF
-            </label>
-            <input
-              id="resume-file"
-              name="resume"
-              className="auth-input"
-              type="file"
-              accept=".pdf,application/pdf"
-              onChange={handleFileChange}
-              disabled={uploading}
-            />
-            {file && (
-              <p className="resume-upload__file">
-                {file.name} · {formatBytes(file.size)}
-              </p>
-            )}
+          <div className="resume-upload__head">
+            <h2 className="resume-upload__title">Upload a resume</h2>
+            <p className="resume-upload__hint">PDF only · up to 4 MB · the first upload becomes your default</p>
           </div>
 
-          <div className="resume-upload__field">
-            <label className="filter-label" htmlFor="resume-label">
-              Label (optional)
-            </label>
-            <input
-              id="resume-label"
-              name="label"
-              className="auth-input"
-              type="text"
-              maxLength={80}
-              placeholder="e.g. Software engineering resume"
-              value={label}
-              onChange={(event) => setLabel(event.target.value)}
-              disabled={uploading}
-            />
+          <div className="resume-upload__row">
+            <div className="resume-upload__field resume-upload__field--file">
+              <label className="filter-label" htmlFor="resume-file">
+                Resume PDF
+              </label>
+              <div className="file-picker">
+                <input
+                  ref={fileInputRef}
+                  id="resume-file"
+                  name="resume"
+                  className="file-picker__input"
+                  type="file"
+                  accept=".pdf,application/pdf"
+                  onChange={handleFileChange}
+                  disabled={uploading}
+                />
+                <label className="file-picker__button" htmlFor="resume-file">
+                  Choose PDF
+                </label>
+                <span className="file-picker__name">
+                  {file ? `${file.name} · ${formatBytes(file.size)}` : 'No file chosen'}
+                </span>
+              </div>
+            </div>
+
+            <div className="resume-upload__field resume-upload__field--label">
+              <label className="filter-label" htmlFor="resume-label">
+                Label (optional)
+              </label>
+              <input
+                id="resume-label"
+                name="label"
+                className="auth-input"
+                type="text"
+                maxLength={80}
+                placeholder="e.g. Software engineering resume"
+                value={label}
+                onChange={(event) => setLabel(event.target.value)}
+                disabled={uploading}
+              />
+            </div>
+
+            <div className="resume-upload__field resume-upload__field--action">
+              <span className="filter-label" aria-hidden="true">&nbsp;</span>
+              <button className="auth-submit" type="submit" disabled={uploading || !file}>
+                {uploading ? `Uploading… ${progress}%` : 'Upload resume'}
+              </button>
+            </div>
           </div>
 
           {uploading && (
@@ -243,10 +273,6 @@ const ResumesPage = () => {
               <span className="resume-upload__percent">{progress}%</span>
             </div>
           )}
-
-          <button className="auth-submit" type="submit" disabled={uploading || !file}>
-            {uploading ? `Uploading… ${progress}%` : 'Upload resume'}
-          </button>
         </form>
 
         {loading && (
@@ -276,54 +302,72 @@ const ResumesPage = () => {
         )}
 
         {!loading && !loadError && resumes.length > 0 && (
-          <ul className="resume-list">
-            {resumes.map((resume) => (
-              <li className="resume-item" key={resume.id}>
-                <div className="resume-item__info">
-                  <span className="resume-item__label">{resume.label}</span>
-                  <span className="resume-item__file">{resume.originalFilename}</span>
-                  <div className="resume-item__meta">
-                    <span>Uploaded {formatDate(resume.createdAt)}</span>
-                    <span>{formatBytes(resume.bytes)}</span>
-                  </div>
-                </div>
+          <section className="dash-panel resume-panel">
+            <div className="panel-head">
+              <div className="panel-head__copy">
+                <h2 className="section-title">
+                  Your resumes
+                  <span className="section-title__count">{resumes.length}</span>
+                </h2>
+                <p className="panel-head__sub">
+                  Stored securely — your default resume is applied first when you apply.
+                </p>
+              </div>
+            </div>
 
-                <div className="resume-item__side">
-                  {resume.isDefault && (
-                    <span className="resume-badge resume-badge--default">Default</span>
-                  )}
-                  <div className="resume-item__actions">
-                    {!resume.isDefault && (
+            <ul className="resume-list">
+              {resumes.map((resume) => (
+                <li className="resume-item" key={resume.id}>
+                  <span className="resume-item__mono" aria-hidden="true">📄</span>
+                  <div className="resume-item__info">
+                    <span className="resume-item__label">{resume.label}</span>
+                    <span className="resume-item__file">{resume.originalFilename}</span>
+                    <div className="resume-item__meta">
+                      <span className="resume-item__chip">
+                        📅 Uploaded {formatDate(resume.createdAt)}
+                      </span>
+                      <span className="resume-item__chip">{formatBytes(resume.bytes)}</span>
+                      <span className="resume-item__chip">PDF</span>
+                    </div>
+                  </div>
+
+                  <div className="resume-item__side">
+                    {resume.isDefault && (
+                      <span className="resume-badge resume-badge--default">Default</span>
+                    )}
+                    <div className="resume-item__actions">
+                      {!resume.isDefault && (
+                        <button
+                          type="button"
+                          className="btn-ghost btn-sm"
+                          onClick={() => handleSetDefault(resume.id)}
+                          disabled={Boolean(pendingId) || uploading}
+                        >
+                          {pendingId === resume.id ? 'Updating…' : 'Set as default'}
+                        </button>
+                      )}
                       <button
                         type="button"
                         className="btn-ghost btn-sm"
-                        onClick={() => handleSetDefault(resume.id)}
+                        onClick={() => handleDownload(resume.id)}
                         disabled={Boolean(pendingId) || uploading}
                       >
-                        {pendingId === resume.id ? 'Updating…' : 'Set as default'}
+                        Download
                       </button>
-                    )}
-                    <button
-                      type="button"
-                      className="btn-ghost btn-sm"
-                      onClick={() => handleDownload(resume.id)}
-                      disabled={Boolean(pendingId) || uploading}
-                    >
-                      Download
-                    </button>
-                    <button
-                      type="button"
-                      className="btn-remove"
-                      onClick={() => handleDelete(resume)}
-                      disabled={Boolean(pendingId) || uploading}
-                    >
-                      {pendingId === resume.id ? 'Deleting…' : 'Delete'}
-                    </button>
+                      <button
+                        type="button"
+                        className="btn-remove"
+                        onClick={() => handleDelete(resume)}
+                        disabled={Boolean(pendingId) || uploading}
+                      >
+                        {pendingId === resume.id ? 'Deleting…' : 'Delete'}
+                      </button>
+                    </div>
                   </div>
-                </div>
-              </li>
-            ))}
-          </ul>
+                </li>
+              ))}
+            </ul>
+          </section>
         )}
       </div>
     </div>

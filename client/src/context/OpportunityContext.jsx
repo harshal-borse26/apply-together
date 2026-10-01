@@ -1,4 +1,4 @@
-import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { opportunityService } from '../services/opportunity.service.js';
 import { getApiErrorMessage } from '../utils/apiError.js';
 import { useAuth } from './AuthContext.jsx';
@@ -33,9 +33,15 @@ export const OpportunityProvider = ({ children }) => {
   const [detailLoading, setDetailLoading] = useState(false);
   const [detailError, setDetailError] = useState('');
 
+  // Monotonic ids so a slow, stale response can never overwrite a newer one.
+  const listReqRef = useRef(0);
+  const detailReqRef = useRef(0);
+
   const clearOpportunities = useCallback(() => {
+    listReqRef.current += 1;
     setOpportunities([]);
     setPagination(EMPTY_PAGINATION);
+    setListLoading(false);
   }, []);
 
   const fetchOpportunities = useCallback(async () => {
@@ -44,18 +50,21 @@ export const OpportunityProvider = ({ children }) => {
       return;
     }
 
+    const reqId = (listReqRef.current += 1);
     setListLoading(true);
     setListError('');
     try {
       const res = await opportunityService.getAll(group.id, filters);
+      if (reqId !== listReqRef.current) return;
       setOpportunities(res.data?.opportunities || []);
       setPagination(res.data?.pagination || EMPTY_PAGINATION);
     } catch (err) {
+      if (reqId !== listReqRef.current) return;
       setListError(getApiErrorMessage(err, 'Unable to load opportunities.'));
       setOpportunities([]);
       setPagination(EMPTY_PAGINATION);
     } finally {
-      setListLoading(false);
+      if (reqId === listReqRef.current) setListLoading(false);
     }
   }, [group, filters, clearOpportunities]);
 
@@ -76,19 +85,22 @@ export const OpportunityProvider = ({ children }) => {
     async (opportunityId) => {
       if (!group || !opportunityId) return null;
 
+      const reqId = (detailReqRef.current += 1);
       setDetailLoading(true);
       setDetailError('');
       setOpportunity(null);
       try {
         const res = await opportunityService.getById(group.id, opportunityId);
+        if (reqId !== detailReqRef.current) return null;
         const data = res.data?.opportunity || null;
         setOpportunity(data);
         return data;
       } catch (err) {
+        if (reqId !== detailReqRef.current) return null;
         setDetailError(getApiErrorMessage(err, 'Unable to load this opportunity.'));
         return null;
       } finally {
-        setDetailLoading(false);
+        if (reqId === detailReqRef.current) setDetailLoading(false);
       }
     },
     [group]

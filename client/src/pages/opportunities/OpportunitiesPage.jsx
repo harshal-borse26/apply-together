@@ -51,9 +51,18 @@ const OpportunitiesContent = () => {
   return (
     <div className="auth-shell">
       <div className="auth-card auth-card--wide">
+        <nav className="crumbs" aria-label="Breadcrumb">
+          <Link className="crumbs__link" to="/home">Home</Link>
+          <span className="crumbs__sep" aria-hidden="true">›</span>
+          <span className="crumbs__current">Opportunities</span>
+        </nav>
+
         <div className="page-header">
-          <div>
-            <h1 className="auth-title">Opportunities</h1>
+          <div className="page-header__copy">
+            <span className="dash-kicker">Opportunity board</span>
+            <div className="page-header__title">
+              <h1 className="auth-title">Opportunities</h1>
+            </div>
             <p className="auth-subtitle">
               Internships and jobs shared by {group?.name}
             </p>

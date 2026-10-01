@@ -35,6 +35,15 @@ const LoginPage = () => {
   return (
     <div className="auth-shell">
       <div className="auth-card">
+        <div className="auth-brand">
+          <span className="auth-brand__mark" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
+              <circle cx="9.5" cy="12" r="5" />
+              <circle cx="14.5" cy="12" r="5" />
+            </svg>
+          </span>
+          <span className="auth-brand__name">ApplyTogether</span>
+        </div>
         <h1 className="auth-title">Welcome back</h1>
         <p className="auth-subtitle">Sign in to continue to ApplyTogether</p>
 

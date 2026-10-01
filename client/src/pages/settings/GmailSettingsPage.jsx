@@ -46,7 +46,30 @@ const STATUS_MESSAGES = {
 };
 
 const formatDate = (value) =>
-  value ? new Date(value).toLocaleDateString(undefined, { dateStyle: 'medium' }) : '—';
+  value
+    ? new Date(value).toLocaleDateString('en-US', { dateStyle: 'medium' })
+    : '—';
+
+// ────────────────────────────────────────────────────────────────────────────
+// Inline icons (consistent sizing/stroke across the page)
+// ────────────────────────────────────────────────────────────────────────────
+
+const EnvelopeIcon = ({ size = 18 }) => (
+  <svg
+    width={size}
+    height={size}
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="1.75"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    aria-hidden="true"
+  >
+    <rect x="3" y="5.5" width="18" height="13" rx="2.5" />
+    <path d="m3.75 7.75 8.25 5.75 8.25-5.75" />
+  </svg>
+);
 
 // ────────────────────────────────────────────────────────────────────────────
 // Connection card component
@@ -65,62 +88,85 @@ const ConnectionCard = ({
 
   return (
     <div
-      className={`gmail-card ${connection.isDefault ? 'gmail-card--default' : ''} ${!isConnected ? 'gmail-card--reauth' : ''}`}
+      className={[
+        'gmail-card',
+        connection.isDefault ? 'gmail-card--default' : '',
+        !isConnected ? 'gmail-card--reauth' : '',
+        isPending ? 'gmail-card--busy' : '',
+      ]
+        .filter(Boolean)
+        .join(' ')}
     >
-      <div className="gmail-card__header">
-        <div className="gmail-card__identity">
-          <div className="gmail-card__avatar" aria-hidden="true">
-            ✉
-          </div>
-          <div>
-            <p className="gmail-card__email">{connection.email}</p>
-            <div className="gmail-card__badges">
-              {connection.isDefault && (
-                <span className="gmail-badge gmail-badge--default">Default</span>
-              )}
-              <span
-                className={`gmail-badge gmail-badge--status ${isConnected ? 'gmail-badge--connected' : 'gmail-badge--reauth'}`}
-              >
-                {isConnected ? 'Connected' : 'Reauthorization Required'}
-              </span>
+      {/* Section 1 — account information */}
+      <div className="gmail-card__section">
+        <div className="gmail-card__header">
+          <div className="gmail-card__identity">
+            <span className="gmail-card__avatar" aria-hidden="true">
+              <EnvelopeIcon size={18} />
+            </span>
+            <div>
+              <p className="gmail-card__email">{connection.email}</p>
+              <div className="gmail-card__badges">
+                {connection.isDefault && (
+                  <span className="gmail-badge gmail-badge--default">Default</span>
+                )}
+                <span
+                  className={`gmail-badge ${isConnected ? 'gmail-badge--connected' : 'gmail-badge--reauth'}`}
+                >
+                  {isConnected ? 'Connected' : 'Reauthorization required'}
+                </span>
+              </div>
             </div>
           </div>
-        </div>
 
-        <div className="gmail-card__actions">
-          {!connection.isDefault && isConnected && (
+          <div className="gmail-card__actions">
+            {!connection.isDefault && isConnected && (
+              <button
+                id={`gmail-set-default-${connection.id}`}
+                className="btn-ghost btn-sm"
+                onClick={() => onSetDefault(connection.id)}
+                disabled={isPending}
+              >
+                {isPending ? 'Updating…' : 'Set as default'}
+              </button>
+            )}
             <button
-              id={`gmail-set-default-${connection.id}`}
-              className="btn-ghost btn-sm"
-              onClick={() => onSetDefault(connection.id)}
+              id={`gmail-disconnect-${connection.id}`}
+              className="btn-remove btn-sm gmail-btn-disconnect"
+              onClick={() => onDisconnect(connection)}
               disabled={isPending}
             >
-              {isPending ? 'Updating…' : 'Set as default'}
+              {isPending ? 'Disconnecting…' : 'Disconnect'}
             </button>
-          )}
-          <button
-            id={`gmail-disconnect-${connection.id}`}
-            className="btn-remove btn-sm"
-            onClick={() => onDisconnect(connection)}
-            disabled={isPending}
-          >
-            {isPending ? 'Disconnecting…' : 'Disconnect'}
-          </button>
+          </div>
         </div>
       </div>
 
-      <div className="gmail-card__meta">
-        <span>Connected {formatDate(connection.connectedAt)}</span>
+      {/* Section 2 — connection status */}
+      <div className="gmail-card__section">
+        <p
+          className={`gmail-card__status${isConnected ? '' : ' gmail-card__status--reauth'}`}
+        >
+          <span className="gmail-status__dot" aria-hidden="true" />
+          <span>
+            Connected {formatDate(connection.connectedAt)}
+          </span>
+        </p>
       </div>
 
-      {/* Group delegation section */}
+      {/* Section 3 — group delegation (contains section 4, open tracking) */}
       {userGroups.length > 0 && (
-        <div className="gmail-delegation">
-          <p className="gmail-delegation__title">Group access delegation</p>
+        <div className="gmail-card__section gmail-delegation">
+          <p className="gmail-section-label">Group access delegation</p>
           <p className="gmail-delegation__notice">
-            ℹ️ Enabling delegation will allow active members of the selected group to send
-            applications on your behalf using this Gmail account in a future feature. Only
-            you can change this setting.
+            <span className="gmail-delegation__notice-icon" aria-hidden="true">
+              ℹ️
+            </span>
+            <span>
+              Enabling delegation will allow active members of the selected group to send
+              applications on your behalf using this Gmail account in a future feature. Only
+              you can change this setting.
+            </span>
           </p>
           <ul className="gmail-delegation__list">
             {userGroups.map((group) => {
@@ -131,30 +177,42 @@ const ConnectionCard = ({
               const allowOpenTracking = delegation?.allowOpenTracking ?? false;
 
               return (
-                <li key={group.id} className="gmail-delegation__item-container" style={{ listStyle: 'none', marginBottom: '0.75rem' }}>
-                  <div className="gmail-delegation__item">
+                <li key={group.id} className="gmail-delegation__item">
+                  <div className="gmail-delegation__row">
                     <span className="gmail-delegation__group">{group.name}</span>
-                    <button
-                      id={`gmail-delegate-${connection.id}-${group.id}`}
-                      className={`gmail-toggle ${isEnabled ? 'gmail-toggle--on' : 'gmail-toggle--off'}`}
-                      onClick={() =>
-                        onDelegationToggle(
-                          connection.id,
-                          group.id,
-                          !isEnabled,
-                          isEnabled ? false : allowOpenTracking
-                        )
-                      }
-                      disabled={isPending || !isConnected}
-                      aria-pressed={isEnabled}
-                      aria-label={`${isEnabled ? 'Revoke' : 'Grant'} delegation for ${group.name}`}
-                    >
-                      {isEnabled ? 'Enabled' : 'Disabled'}
-                    </button>
+                    <span className="gmail-delegation__control">
+                      <span
+                        className={`gmail-delegation__state${isEnabled ? ' gmail-delegation__state--on' : ''}`}
+                      >
+                        {isEnabled ? 'Enabled' : 'Disabled'}
+                      </span>
+                      <button
+                        type="button"
+                        role="switch"
+                        aria-checked={isEnabled}
+                        id={`gmail-delegate-${connection.id}-${group.id}`}
+                        className={`gmail-switch${isEnabled ? ' gmail-switch--on' : ''}`}
+                        onClick={() =>
+                          onDelegationToggle(
+                            connection.id,
+                            group.id,
+                            !isEnabled,
+                            isEnabled ? false : allowOpenTracking
+                          )
+                        }
+                        disabled={isPending || !isConnected}
+                        aria-label={`${isEnabled ? 'Revoke' : 'Grant'} delegation for ${group.name}`}
+                      >
+                        <span className="gmail-switch__thumb" aria-hidden="true" />
+                      </button>
+                    </span>
                   </div>
                   {isEnabled && (
-                    <div className="gmail-delegation__suboption" style={{ paddingLeft: '0.25rem', marginTop: '0.35rem' }}>
-                      <label style={{ fontSize: '0.82rem', color: '#94a3b8', display: 'flex', alignItems: 'center', gap: '0.5rem', cursor: 'pointer' }}>
+                    <div className="gmail-open-tracking">
+                      <label
+                        className="gmail-open-tracking__label"
+                        htmlFor={`gmail-tracking-${connection.id}-${group.id}`}
+                      >
                         <input
                           type="checkbox"
                           id={`gmail-tracking-${connection.id}-${group.id}`}
@@ -166,8 +224,9 @@ const ConnectionCard = ({
                         />
                         <span>Allow open tracking for this group (default OFF)</span>
                       </label>
-                      <p style={{ margin: '0.2rem 0 0 1.5rem', fontSize: '0.75rem', color: '#64748b' }}>
-                        Permits group members to insert an open-tracking pixel when sending emails on your behalf.
+                      <p className="gmail-open-tracking__hint">
+                        Permits group members to insert an open-tracking pixel when sending
+                        emails on your behalf.
                       </p>
                     </div>
                   )}
@@ -370,7 +429,7 @@ const GmailSettingsPage = () => {
   // ─────────────────────────────────────────────────────────────────────────
 
   return (
-    <div className="auth-shell">
+    <div className="auth-shell gmail-page">
       <div className="auth-card auth-card--wide">
         {/* Page header */}
         <div className="page-header">
@@ -420,7 +479,7 @@ const GmailSettingsPage = () => {
             ) : (
               <>
                 <span className="gmail-icon" aria-hidden="true">
-                  <svg width="20" height="20" viewBox="0 0 48 48" fill="none">
+                  <svg width="16" height="16" viewBox="0 0 48 48" fill="none">
                     <path
                       d="M44 24.5c0-1.17-.1-2.3-.29-3.39H24v6.42h11.23A9.6 9.6 0 0 1 31 33.64v3.38h4.97C38.96 34.2 41 29.66 41 24.5H44z"
                       fill="#4285F4"
@@ -472,7 +531,7 @@ const GmailSettingsPage = () => {
         {!loading && !loadError && connections.length === 0 && (
           <div className="empty-state">
             <div className="empty-state__icon" aria-hidden="true">
-              📧
+              <EnvelopeIcon size={26} />
             </div>
             <h3>No Gmail accounts connected</h3>
             <p>
