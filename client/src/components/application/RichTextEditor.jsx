@@ -1,4 +1,4 @@
-import React, { useEffect, useCallback } from 'react';
+import React, { useEffect, useCallback, useState } from 'react';
 import { useEditor, EditorContent } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
 import Underline from '@tiptap/extension-underline';
@@ -20,6 +20,7 @@ export const RichTextEditor = ({
   charCount = 0,
   maxCharCount = 10000,
 }) => {
+  const [showMoreTools, setShowMoreTools] = useState(false);
   const editor = useEditor({
     extensions: [
       StarterKit.configure({
@@ -107,8 +108,8 @@ export const RichTextEditor = ({
     <div className="gmail-rich-editor-wrap">
       {/* Top Formatting Toolbar - Clean & Fixed */}
       <div className="gmail-format-toolbar" role="toolbar" aria-label="Formatting toolbar">
-        {/* History Group */}
-        <div className="gmail-format-group">
+        {/* History Group - Secondary */}
+        <div className="gmail-format-group gmail-format-group--secondary">
           <button
             type="button"
             className="gmail-format-btn"
@@ -137,9 +138,9 @@ export const RichTextEditor = ({
           </button>
         </div>
 
-        <div className="gmail-format-separator" />
+        <div className="gmail-format-separator gmail-format-separator--secondary" />
 
-        {/* Text Styling Group */}
+        {/* Text Styling Group - Essential */}
         <div className="gmail-format-group">
           <button
             type="button"
@@ -184,7 +185,7 @@ export const RichTextEditor = ({
 
         <div className="gmail-format-separator" />
 
-        {/* Lists Group */}
+        {/* Lists Group - Essential Bullet List */}
         <div className="gmail-format-group">
           <button
             type="button"
@@ -202,6 +203,10 @@ export const RichTextEditor = ({
               <circle cx="4" cy="18" r="2" fill="currentColor" />
             </svg>
           </button>
+        </div>
+
+        {/* Lists Group - Secondary Numbered List */}
+        <div className="gmail-format-group gmail-format-group--secondary">
           <button
             type="button"
             className={`gmail-format-btn ${editor.isActive('orderedList') ? 'gmail-format-btn--active' : ''}`}
@@ -220,10 +225,10 @@ export const RichTextEditor = ({
           </button>
         </div>
 
-        <div className="gmail-format-separator" />
+        <div className="gmail-format-separator gmail-format-separator--secondary" />
 
-        {/* Alignment Group */}
-        <div className="gmail-format-group">
+        {/* Alignment Group - Secondary */}
+        <div className="gmail-format-group gmail-format-group--secondary">
           <button
             type="button"
             className={`gmail-format-btn ${editor.isActive({ textAlign: 'left' }) ? 'gmail-format-btn--active' : ''}`}
@@ -264,7 +269,87 @@ export const RichTextEditor = ({
             </svg>
           </button>
         </div>
+
+        {/* Mobile More Button */}
+        <button
+          type="button"
+          className={`gmail-format-btn gmail-format-btn--more ${showMoreTools ? 'gmail-format-btn--active' : ''}`}
+          onClick={() => setShowMoreTools((prev) => !prev)}
+          title={showMoreTools ? 'Fewer formatting tools' : 'More formatting tools'}
+          aria-label={showMoreTools ? 'Fewer formatting tools' : 'More formatting tools'}
+          aria-expanded={showMoreTools}
+        >
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor">
+            <circle cx="12" cy="12" r="2" />
+            <circle cx="5" cy="12" r="2" />
+            <circle cx="19" cy="12" r="2" />
+          </svg>
+        </button>
       </div>
+
+      {/* Mobile More Tools Sub-bar */}
+      {showMoreTools && (
+        <div className="gmail-format-toolbar-mobile-sub" role="toolbar" aria-label="More formatting tools">
+          <button
+            type="button"
+            className="gmail-format-btn"
+            onClick={() => editor.chain().focus().undo().run()}
+            disabled={!editor.can().undo()}
+            title="Undo"
+            aria-label="Undo"
+          >
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"/></svg>
+          </button>
+          <button
+            type="button"
+            className="gmail-format-btn"
+            onClick={() => editor.chain().focus().redo().run()}
+            disabled={!editor.can().redo()}
+            title="Redo"
+            aria-label="Redo"
+          >
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M21 7v6h-6"/><path d="M3 17a9 9 0 0 1 9-9 9 9 0 0 1 6 2.3l3 2.7"/></svg>
+          </button>
+          <div className="gmail-format-separator" />
+          <button
+            type="button"
+            className={`gmail-format-btn ${editor.isActive('orderedList') ? 'gmail-format-btn--active' : ''}`}
+            onClick={() => editor.chain().focus().toggleOrderedList().run()}
+            title="Numbered list"
+            aria-label="Numbered list"
+          >
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><line x1="10" y1="6" x2="21" y2="6"/><line x1="10" y1="12" x2="21" y2="12"/><line x1="10" y1="18" x2="21" y2="18"/><path d="M4 6h1v4"/><path d="M4 10h2"/><path d="M6 18H4c0-1 2-2 2-3s-1-1.5-2-1"/></svg>
+          </button>
+          <div className="gmail-format-separator" />
+          <button
+            type="button"
+            className={`gmail-format-btn ${editor.isActive({ textAlign: 'left' }) ? 'gmail-format-btn--active' : ''}`}
+            onClick={() => editor.chain().focus().setTextAlign('left').run()}
+            title="Align left"
+            aria-label="Align left"
+          >
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="15" y2="12"/><line x1="3" y1="18" x2="18" y2="18"/></svg>
+          </button>
+          <button
+            type="button"
+            className={`gmail-format-btn ${editor.isActive({ textAlign: 'center' }) ? 'gmail-format-btn--active' : ''}`}
+            onClick={() => editor.chain().focus().setTextAlign('center').run()}
+            title="Align center"
+            aria-label="Align center"
+          >
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="6" y1="12" x2="18" y2="12"/><line x1="4" y1="18" x2="20" y2="18"/></svg>
+          </button>
+          <button
+            type="button"
+            className={`gmail-format-btn ${editor.isActive({ textAlign: 'right' }) ? 'gmail-format-btn--active' : ''}`}
+            onClick={() => editor.chain().focus().setTextAlign('right').run()}
+            title="Align right"
+            aria-label="Align right"
+          >
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="9" y1="12" x2="21" y2="12"/><line x1="6" y1="18" x2="21" y2="18"/></svg>
+          </button>
+        </div>
+      )}
 
       {/* Editor Scrollable Body Area */}
       <div className="gmail-editor-scroll-area">

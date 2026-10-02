@@ -193,6 +193,10 @@ describe('Phase 8 Database Models and Email Workflow', () => {
       emailAppController = await import('../src/controllers/emailApplication.controller.js');
       appController = await import('../src/controllers/application.controller.js');
 
+      // Ensure clean state from any previous aborted run
+      await User.deleteMany({ email: { $in: ['alice@example.edu', 'bob@example.edu', 'charlie@example.edu'] } });
+      await GmailConnection.deleteMany({ googleSub: { $in: ['google_sub_alice', 'google_sub_bob'] } });
+
       // Create test users
       userSelf = await User.create({
         name: 'Alice Applicant',

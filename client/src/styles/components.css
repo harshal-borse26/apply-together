@@ -853,11 +853,16 @@ textarea.filter-input {
   min-width: 0;
 }
 
-.member-row__name {
-  font-weight: 700;
+.member-row__name-line {
   display: flex;
   align-items: center;
   gap: 8px;
+  flex-wrap: wrap;
+}
+
+.member-row__name {
+  font-weight: 700;
+  color: var(--text);
 }
 
 .member-row__you {
@@ -884,6 +889,10 @@ textarea.filter-input {
   color: var(--text-3);
   font-size: 12.5px;
   white-space: nowrap;
+}
+
+.member-row__meta {
+  display: contents;
 }
 
 /* --------------------------------------------------------------------------
@@ -1026,7 +1035,7 @@ textarea.filter-input {
   transition: background 0.15s ease, color 0.15s ease;
 }
 
-.status-segment:hover:not(:disabled) {
+.status-segment:hover:not(:disabled):not(.status-segment--active) {
   color: var(--text);
 }
 
@@ -1035,9 +1044,12 @@ textarea.filter-input {
   cursor: not-allowed;
 }
 
-.status-segment--active {
+.status-segment--active,
+.status-segment--active:hover,
+.status-segment--active:focus,
+.status-segment--active:active {
   background: var(--ink);
-  color: #fff;
+  color: #fff !important;
 }
 
 .application-status {
@@ -1089,9 +1101,12 @@ textarea.filter-input {
   background: var(--surface);
 }
 
-.application-status .status-segment--active {
+.application-status .status-segment--active,
+.application-status .status-segment--active:hover,
+.application-status .status-segment--active:focus,
+.application-status .status-segment--active:active {
   background: var(--brand-strong);
-  color: #fff;
+  color: #fff !important;
 }
 
 .status-segment:focus-visible {
@@ -1207,7 +1222,7 @@ textarea.filter-input {
   color: var(--text-3);
   font-size: 12.5px;
   display: block;
-  overflow-wrap: anywhere;
+  white-space: nowrap;
 }
 
 .status-table__date {

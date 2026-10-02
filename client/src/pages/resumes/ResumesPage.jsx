@@ -318,51 +318,53 @@ const ResumesPage = () => {
             <ul className="resume-list">
               {resumes.map((resume) => (
                 <li className="resume-item" key={resume.id}>
-                  <span className="resume-item__mono" aria-hidden="true">📄</span>
-                  <div className="resume-item__info">
-                    <span className="resume-item__label">{resume.label}</span>
-                    <span className="resume-item__file">{resume.originalFilename}</span>
-                    <div className="resume-item__meta">
-                      <span className="resume-item__chip">
-                        📅 Uploaded {formatDate(resume.createdAt)}
-                      </span>
-                      <span className="resume-item__chip">{formatBytes(resume.bytes)}</span>
-                      <span className="resume-item__chip">PDF</span>
+                  <div className="resume-item__body">
+                    <span className="resume-item__mono" aria-hidden="true">📄</span>
+                    <div className="resume-item__info">
+                      <div className="resume-item__title-row">
+                        <span className="resume-item__label">{resume.label}</span>
+                        {resume.isDefault && (
+                          <span className="resume-badge resume-badge--default">Default</span>
+                        )}
+                      </div>
+                      <span className="resume-item__file">{resume.originalFilename}</span>
+                      <div className="resume-item__meta">
+                        <span className="resume-item__chip">
+                          📅 Uploaded {formatDate(resume.createdAt)}
+                        </span>
+                        <span className="resume-item__chip">{formatBytes(resume.bytes)}</span>
+                        <span className="resume-item__chip">PDF</span>
+                      </div>
                     </div>
                   </div>
 
-                  <div className="resume-item__side">
-                    {resume.isDefault && (
-                      <span className="resume-badge resume-badge--default">Default</span>
-                    )}
-                    <div className="resume-item__actions">
-                      {!resume.isDefault && (
-                        <button
-                          type="button"
-                          className="btn-ghost btn-sm"
-                          onClick={() => handleSetDefault(resume.id)}
-                          disabled={Boolean(pendingId) || uploading}
-                        >
-                          {pendingId === resume.id ? 'Updating…' : 'Set as default'}
-                        </button>
-                      )}
+                  <div className="resume-item__actions">
+                    {!resume.isDefault && (
                       <button
                         type="button"
                         className="btn-ghost btn-sm"
-                        onClick={() => handleDownload(resume.id)}
+                        onClick={() => handleSetDefault(resume.id)}
                         disabled={Boolean(pendingId) || uploading}
                       >
-                        Download
+                        {pendingId === resume.id ? 'Updating…' : 'Set as default'}
                       </button>
-                      <button
-                        type="button"
-                        className="btn-remove"
-                        onClick={() => handleDelete(resume)}
-                        disabled={Boolean(pendingId) || uploading}
-                      >
-                        {pendingId === resume.id ? 'Deleting…' : 'Delete'}
-                      </button>
-                    </div>
+                    )}
+                    <button
+                      type="button"
+                      className="btn-ghost btn-sm"
+                      onClick={() => handleDownload(resume.id)}
+                      disabled={Boolean(pendingId) || uploading}
+                    >
+                      Download
+                    </button>
+                    <button
+                      type="button"
+                      className="btn-remove"
+                      onClick={() => handleDelete(resume)}
+                      disabled={Boolean(pendingId) || uploading}
+                    >
+                      {pendingId === resume.id ? 'Deleting…' : 'Delete'}
+                    </button>
                   </div>
                 </li>
               ))}

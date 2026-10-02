@@ -221,18 +221,25 @@ const MyApplicationsPage = () => {
                             {app.company} — {app.role}
                           </Link>
                           <div className="my-application__tags">
+                            <span
+                              className={`application-badge application-badge--mobile application-badge--${app.status.toLowerCase()}`}
+                            >
+                              {getApplicationStatusLabel(app.status)}
+                            </span>
                             <span className="my-application__type-tag">
                               {app.applicationType === 'EMAIL' ? '✉ Email' : '🔗 Link'}
                             </span>
                           </div>
                         </div>
-                        <span className={`application-badge application-badge--${app.status.toLowerCase()}`}>
+                        <span
+                          className={`application-badge application-badge--desktop application-badge--${app.status.toLowerCase()}`}
+                        >
                           {getApplicationStatusLabel(app.status)}
                         </span>
                       </div>
 
                       <div className="my-application__grid">
-                        <div className="my-application__cell">
+                        <div className="my-application__cell my-application__cell--deadline">
                           <span className="my-application__cell-label">Deadline</span>
                           <span className="my-application__cell-value">
                             {formatDeadline(app.deadline)}
@@ -244,7 +251,7 @@ const MyApplicationsPage = () => {
                           </span>
                         </div>
 
-                        <div className="my-application__cell">
+                        <div className="my-application__cell my-application__cell--submission">
                           <span className="my-application__cell-label">Submission</span>
                           {app.latestSubmission ? (
                             <div className="my-application__cell-stack">
@@ -288,11 +295,13 @@ const MyApplicationsPage = () => {
                               )}
                             </div>
                           ) : (
-                            <span className="my-application__cell-value my-application__cell-value--empty">—</span>
+                            <span className="my-application__cell-value my-application__cell-value--empty">
+                              {app.applicationType === 'LINK' ? 'Applied via link' : '—'}
+                            </span>
                           )}
                         </div>
 
-                        <div className="my-application__cell">
+                        <div className="my-application__cell my-application__cell--marked">
                           <span className="my-application__cell-label">Marked</span>
                           <span
                             className={`my-application__cell-value${app.appliedAt ? '' : ' my-application__cell-value--empty'}`}

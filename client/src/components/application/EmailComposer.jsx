@@ -139,6 +139,49 @@ export const EmailComposer = ({
   // Discard confirmation dialog state
   const [discardDialog, setDiscardDialog] = useState({ open: false, action: null, isDraftSaved: false });
 
+  // Mobile responsive & collapsible controls
+  const [isSenderExpanded, setIsSenderExpanded] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [attachmentsCollapsed, setAttachmentsCollapsed] = useState(false);
+  const [viewportHeight, setViewportHeight] = useState(null);
+  const [isMobile, setIsMobile] = useState(
+    () => typeof window !== 'undefined' && window.innerWidth <= 640
+  );
+
+  useEffect(() => {
+    const updateViewport = () => {
+      const mobile = window.innerWidth <= 640;
+      setIsMobile(mobile);
+      if (mobile && window.visualViewport) {
+        setViewportHeight(window.visualViewport.height);
+      } else {
+        setViewportHeight(null);
+      }
+    };
+
+    updateViewport();
+    window.addEventListener('resize', updateViewport);
+    if (window.visualViewport) {
+      window.visualViewport.addEventListener('resize', updateViewport);
+      window.visualViewport.addEventListener('scroll', updateViewport);
+    }
+
+    return () => {
+      window.removeEventListener('resize', updateViewport);
+      if (window.visualViewport) {
+        window.visualViewport.removeEventListener('resize', updateViewport);
+        window.visualViewport.removeEventListener('scroll', updateViewport);
+      }
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!mobileMenuOpen) return;
+    const closeMenu = () => setMobileMenuOpen(false);
+    window.addEventListener('click', closeMenu);
+    return () => window.removeEventListener('click', closeMenu);
+  }, [mobileMenuOpen]);
+
   // ──────────────────────────────────────────────────────────────────────────
   // Load email options & restore server-persisted draft
   // ──────────────────────────────────────────────────────────────────────────
@@ -527,6 +570,10 @@ export const EmailComposer = ({
     return bytes;
   }, [stagedAttachments, isResumeAttached, selectedResume]);
 
+  const totalAttachmentCount = useMemo(() => {
+    return (isResumeAttached && selectedResume ? 1 : 0) + stagedAttachments.length;
+  }, [isResumeAttached, selectedResume, stagedAttachments]);
+
   const isFormValid = useMemo(() => {
     if (!selectedConnectionId) return false;
     if (toRecipients.length === 0) return false;
@@ -711,6 +758,7 @@ export const EmailComposer = ({
       className={windowClasses}
       role="region"
       aria-label="Email application compose window"
+      style={isMobile && viewportHeight && !isMinimized ? { height: `${viewportHeight}px`, maxHeight: `${viewportHeight}px` } : undefined}
       onClick={isMinimized ? handleHeaderClick : undefined}
       onKeyDown={handleComposerKeyDown}
     >
@@ -773,16 +821,66 @@ export const EmailComposer = ({
               className={`gmail-header-draft-status gmail-header-draft-status--${draftStatus.toLowerCase()}`}
               title="Draft status"
             >
-              {draftStatus === DRAFT_STATUS.UNSAVED && 'Unsaved changes'}
+              {draftStatus === DRAFT_STATUS.UNSAVED && 'Unsaved'}
               {draftStatus === DRAFT_STATUS.SAVING && 'Saving...'}
               {draftStatus === DRAFT_STATUS.SAVED && 'Saved'}
               {draftStatus === DRAFT_STATUS.FAILED && 'Save failed'}
             </span>
           )}
 
+          {/* Mobile Overflow Menu */}
+          {!isMinimized && step === STEPS.COMPOSE && (
+            <div className="gmail-header-overflow-wrap">
+              <button
+                type="button"
+                className="gmail-header__btn gmail-header__btn--overflow"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setMobileMenuOpen((prev) => !prev);
+                }}
+                aria-label="More options"
+                title="More options"
+                aria-expanded={mobileMenuOpen}
+              >
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor">
+                  <circle cx="12" cy="5" r="2" />
+                  <circle cx="12" cy="12" r="2" />
+                  <circle cx="12" cy="19" r="2" />
+                </svg>
+              </button>
+
+              {mobileMenuOpen && (
+                <div className="gmail-header-menu-dropdown" onClick={(e) => e.stopPropagation()}>
+                  <button
+                    type="button"
+                    className="gmail-header-menu-item"
+                    onClick={() => {
+                      setMobileMenuOpen(false);
+                      setIsSenderExpanded((prev) => !prev);
+                    }}
+                  >
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                    <span>{isSenderExpanded ? 'Hide Sender Details' : 'Sender Details'}</span>
+                  </button>
+                  <button
+                    type="button"
+                    className="gmail-header-menu-item gmail-header-menu-item--danger"
+                    onClick={() => {
+                      setMobileMenuOpen(false);
+                      handleDiscard();
+                    }}
+                  >
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+                    <span>Discard Draft</span>
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
+
           <button
             type="button"
-            className="gmail-header__btn"
+            className="gmail-header__btn gmail-header__btn--minimize"
             onClick={handleToggleMinimize}
             title={isMinimized ? 'Restore window' : 'Minimize'}
             aria-label={isMinimized ? 'Restore compose window' : 'Minimize compose window'}
@@ -804,7 +902,7 @@ export const EmailComposer = ({
           {!isMinimized && (
             <button
               type="button"
-              className="gmail-header__btn"
+              className="gmail-header__btn gmail-header__btn--maximize"
               onClick={handleToggleMaximize}
               title={isMaximized ? 'Restore size' : 'Expand window'}
               aria-label={isMaximized ? 'Restore compose window size' : 'Expand compose window'}
@@ -986,15 +1084,15 @@ export const EmailComposer = ({
                       <span style={{ color: 'var(--text-3)' }}>
                         {emailOptions?.isProduction
                           ? 'Not tracked — open tracking is temporarily unavailable'
-                          : 'Not tracked — no public HTTPS domain configured (requires PUBLIC_APP_URL)'}
+                          : 'Not tracked — no public HTTPS URL configured (PUBLIC_APP_URL)'}
                       </span>
                     ) : trackingEnabled && (isSelf || selectedConnection?.allowOpenTracking) ? (
-                      <span style={{ color: 'var(--success)', fontWeight: 500 }}>
-                        ✓ Track email opens (approximate) — 1x1 transparent tracking pixel will be attached to HTML body.
+                      <span style={{ color: 'var(--success)', fontWeight: 600 }}>
+                        ✓ Track email opens (approximate) — tracking pixel attached.
                       </span>
                     ) : trackingEnabled && !(isSelf || selectedConnection?.allowOpenTracking) ? (
-                      <span style={{ color: 'var(--warn)', fontWeight: 500 }}>
-                        ⚠️ Blocked — Applicant has not granted open tracking permission for this delegation. Email will send without tracking.
+                      <span style={{ color: 'var(--warn)', fontWeight: 600 }}>
+                        ⚠️ Blocked by delegation permissions — will send without tracking.
                       </span>
                     ) : (
                       <span style={{ color: 'var(--text-3)' }}>Disabled (not tracked)</span>
@@ -1010,58 +1108,85 @@ export const EmailComposer = ({
             <>
               {/* Identity & Sender Row */}
               <div className="gmail-meta-bar">
-                <div className="gmail-meta-row">
-                  <span className="gmail-meta-label">Applicant:</span>
-                  <div className="gmail-meta-select-wrap">
-                    <select
-                      id="gmail-applicant-select"
-                      className="gmail-meta-select"
-                      value={selectedApplicantId}
-                      onChange={(e) => handleApplicantChange(e.target.value)}
-                      disabled={optionsLoading}
-                    >
-                      {members.map((m) => (
-                        <option key={m.id} value={m.id}>
-                          {m.name} {m.id === user?.id ? '(you)' : ''}
-                        </option>
-                      ))}
-                    </select>
+                {/* Mobile Collapsible Summary */}
+                <div
+                  className="gmail-meta-summary-mobile"
+                  onClick={() => setIsSenderExpanded((prev) => !prev)}
+                  role="button"
+                  tabIndex={0}
+                  aria-expanded={isSenderExpanded}
+                >
+                  <div className="gmail-meta-summary-content">
+                    <span className="gmail-meta-summary-chip">
+                      <span className="gmail-meta-summary-chip-label">From:</span>{' '}
+                      {selectedConnection?.email || 'Select Gmail account'}
+                    </span>
+                    {!isSelf && (
+                      <span className="gmail-meta-summary-chip gmail-meta-summary-chip--delegated">
+                        For: {applicantName}
+                      </span>
+                    )}
                   </div>
-
-                  <span className="gmail-meta-label">From:</span>
-                  <div className="gmail-meta-select-wrap">
-                    <select
-                      id="gmail-from-select"
-                      className="gmail-meta-select"
-                      value={selectedConnectionId}
-                      onChange={(e) => setSelectedConnectionId(e.target.value)}
-                      disabled={optionsLoading || !emailOptions?.connections?.length}
-                      aria-label="Authorized From Gmail account"
-                    >
-                      {emailOptions?.connections?.length ? (
-                        emailOptions.connections.map((c) => (
-                          <option key={c.id} value={c.id}>
-                            {c.email} {c.isDefault ? '(default)' : ''}
-                          </option>
-                        ))
-                      ) : (
-                        <option value="">
-                          {optionsLoading ? 'Loading accounts...' : selectedConnection?.email || 'No Gmail connected'}
-                        </option>
-                      )}
-                    </select>
-                  </div>
+                  <span className="gmail-meta-summary-toggle">
+                    {isSenderExpanded ? 'Hide ▴' : 'Edit ▾'}
+                  </span>
                 </div>
 
-                {!isSelf && emailOptions && (
-                  <div className="gmail-delegation-alert">
-                    <span aria-hidden="true">👥</span>
-                    <span>
-                      Delegated application: Email will be sent from {applicantName}&apos;s Gmail (
-                      {selectedConnection?.email}) on their behalf by {user?.name}.
-                    </span>
+                {/* Full Selectors: visible on desktop, expandable on mobile */}
+                <div className={`gmail-meta-details ${isSenderExpanded ? 'gmail-meta-details--expanded' : ''}`}>
+                  <div className="gmail-meta-row">
+                    <span className="gmail-meta-label">Applicant:</span>
+                    <div className="gmail-meta-select-wrap">
+                      <select
+                        id="gmail-applicant-select"
+                        className="gmail-meta-select"
+                        value={selectedApplicantId}
+                        onChange={(e) => handleApplicantChange(e.target.value)}
+                        disabled={optionsLoading}
+                      >
+                        {members.map((m) => (
+                          <option key={m.id} value={m.id}>
+                            {m.name} {m.id === user?.id ? '(you)' : ''}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+
+                    <span className="gmail-meta-label">From:</span>
+                    <div className="gmail-meta-select-wrap">
+                      <select
+                        id="gmail-from-select"
+                        className="gmail-meta-select"
+                        value={selectedConnectionId}
+                        onChange={(e) => setSelectedConnectionId(e.target.value)}
+                        disabled={optionsLoading || !emailOptions?.connections?.length}
+                        aria-label="Authorized From Gmail account"
+                      >
+                        {emailOptions?.connections?.length ? (
+                          emailOptions.connections.map((c) => (
+                            <option key={c.id} value={c.id}>
+                              {c.email} {c.isDefault ? '(default)' : ''}
+                            </option>
+                          ))
+                        ) : (
+                          <option value="">
+                            {optionsLoading ? 'Loading accounts...' : selectedConnection?.email || 'No Gmail connected'}
+                          </option>
+                        )}
+                      </select>
+                    </div>
                   </div>
-                )}
+
+                  {!isSelf && emailOptions && (
+                    <div className="gmail-delegation-alert">
+                      <span aria-hidden="true">👥</span>
+                      <span>
+                        Delegated application: Email will be sent from {applicantName}&apos;s Gmail (
+                        {selectedConnection?.email}) on their behalf by {user?.name}.
+                      </span>
+                    </div>
+                  )}
+                </div>
               </div>
 
               {/* Recipient Chips: To */}
@@ -1139,97 +1264,118 @@ export const EmailComposer = ({
 
               {/* Attachments Section: Resume + Local Files */}
               <div className="gmail-attachment-container">
-                {/* Resume Chip */}
-                {isResumeAttached && selectedResume && (
-                  <div className="gmail-attachment-chip gmail-attachment-chip--resume">
-                    <div className="gmail-attachment-pdf-icon" aria-hidden="true">
-                      <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor">
-                        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
-                        <polyline points="14 2 14 8 20 8" />
-                      </svg>
-                    </div>
-                    <span className="gmail-attachment-filename" title={selectedResume.originalFilename}>
-                      {selectedResume.originalFilename}
-                    </span>
-                    <span className="gmail-attachment-size">
-                      ({formatBytes(selectedResume.bytes)})
-                    </span>
-                    <span className="gmail-badge-resume">Resume</span>
-
-                    {/* Resume Switcher if applicant has multiple */}
-                    {emailOptions?.resumes?.length > 1 && (
-                      <select
-                        className="gmail-attachment-select"
-                        value={selectedResumeId}
-                        onChange={(e) => setSelectedResumeId(e.target.value)}
-                        aria-label="Change attached resume"
-                        title="Change attached resume"
-                      >
-                        {emailOptions.resumes.map((r) => (
-                          <option key={r.id} value={r.id}>
-                            Switch: {r.originalFilename}
-                          </option>
-                        ))}
-                      </select>
-                    )}
-
-                    {/* Detach Resume Button */}
-                    <button
-                      type="button"
-                      className="gmail-attachment-remove-btn"
-                      onClick={() => setIsResumeAttached(false)}
-                      title="Remove resume attachment"
-                      aria-label="Remove resume attachment"
-                    >
-                      ×
-                    </button>
-                  </div>
-                )}
-
-                {/* Option to re-attach resume if detached */}
-                {!isResumeAttached && emailOptions?.resumes?.length > 0 && (
-                  <button
-                    type="button"
-                    className="gmail-reattach-resume-btn"
-                    onClick={() => {
-                      setIsResumeAttached(true);
-                      const def = emailOptions.resumes.find((r) => r.isDefault) || emailOptions.resumes[0];
-                      setSelectedResumeId(def.id);
-                    }}
-                    title="Attach applicant's resume"
+                {/* Mobile Collapsible Header for Multiple Attachments */}
+                {totalAttachmentCount > 2 && (
+                  <div
+                    className="gmail-attachment-mobile-header"
+                    onClick={() => setAttachmentsCollapsed((prev) => !prev)}
+                    role="button"
+                    tabIndex={0}
+                    aria-expanded={!attachmentsCollapsed}
                   >
-                    + Attach Resume
-                  </button>
+                    <span className="gmail-attachment-mobile-title">
+                      📎 Attachments ({totalAttachmentCount}) • {formatBytes(totalAttachmentBytes)}
+                    </span>
+                    <span className="gmail-attachment-mobile-toggle">
+                      {attachmentsCollapsed ? 'Show ▾' : 'Hide ▴'}
+                    </span>
+                  </div>
                 )}
 
-                {/* Staged Local Files Chips */}
-                {stagedAttachments.map((att) => (
-                  <div key={att.publicId} className="gmail-attachment-chip">
-                    <span className="gmail-attachment-icon" aria-hidden="true">📎</span>
-                    <span className="gmail-attachment-filename" title={att.filename}>
-                      {att.filename}
-                    </span>
-                    <span className="gmail-attachment-size">
-                      ({formatBytes(att.bytes)})
-                    </span>
+                {/* Attachment Chips */}
+                <div className={`gmail-attachment-chips-wrap ${attachmentsCollapsed ? 'gmail-attachment-chips-wrap--collapsed' : ''}`}>
+                  {/* Resume Chip */}
+                  {isResumeAttached && selectedResume && (
+                    <div className="gmail-attachment-chip gmail-attachment-chip--resume">
+                      <div className="gmail-attachment-pdf-icon" aria-hidden="true">
+                        <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor">
+                          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                          <polyline points="14 2 14 8 20 8" />
+                        </svg>
+                      </div>
+                      <span className="gmail-attachment-filename" title={selectedResume.originalFilename}>
+                        {selectedResume.originalFilename}
+                      </span>
+                      <span className="gmail-attachment-size">
+                        ({formatBytes(selectedResume.bytes)})
+                      </span>
+                      <span className="gmail-badge-resume">Resume</span>
+
+                      {/* Resume Switcher if applicant has multiple */}
+                      {emailOptions?.resumes?.length > 1 && (
+                        <select
+                          className="gmail-attachment-select"
+                          value={selectedResumeId}
+                          onChange={(e) => setSelectedResumeId(e.target.value)}
+                          aria-label="Change attached resume"
+                          title="Change attached resume"
+                        >
+                          {emailOptions.resumes.map((r) => (
+                            <option key={r.id} value={r.id}>
+                              Switch: {r.originalFilename}
+                            </option>
+                          ))}
+                        </select>
+                      )}
+
+                      {/* Detach Resume Button */}
+                      <button
+                        type="button"
+                        className="gmail-attachment-remove-btn"
+                        onClick={() => setIsResumeAttached(false)}
+                        title="Remove resume attachment"
+                        aria-label="Remove resume attachment"
+                      >
+                        ×
+                      </button>
+                    </div>
+                  )}
+
+                  {/* Option to re-attach resume if detached */}
+                  {!isResumeAttached && emailOptions?.resumes?.length > 0 && (
                     <button
                       type="button"
-                      className="gmail-attachment-remove-btn"
-                      onClick={() => handleRemoveAttachment(att.publicId)}
-                      title={`Remove ${att.filename}`}
-                      aria-label={`Remove ${att.filename}`}
+                      className="gmail-reattach-resume-btn"
+                      onClick={() => {
+                        setIsResumeAttached(true);
+                        const def = emailOptions.resumes.find((r) => r.isDefault) || emailOptions.resumes[0];
+                        setSelectedResumeId(def.id);
+                      }}
+                      title="Attach applicant's resume"
                     >
-                      ×
+                      + Attach Resume
                     </button>
-                  </div>
-                ))}
+                  )}
 
-                {uploadingAttachment && (
-                  <div className="gmail-attachment-chip gmail-attachment-chip--uploading">
-                    <div className="loading-spinner loading-spinner-sm" />
-                    <span>Uploading attachment...</span>
-                  </div>
-                )}
+                  {/* Staged Local Files Chips */}
+                  {stagedAttachments.map((att) => (
+                    <div key={att.publicId} className="gmail-attachment-chip">
+                      <span className="gmail-attachment-icon" aria-hidden="true">📎</span>
+                      <span className="gmail-attachment-filename" title={att.filename}>
+                        {att.filename}
+                      </span>
+                      <span className="gmail-attachment-size">
+                        ({formatBytes(att.bytes)})
+                      </span>
+                      <button
+                        type="button"
+                        className="gmail-attachment-remove-btn"
+                        onClick={() => handleRemoveAttachment(att.publicId)}
+                        title={`Remove ${att.filename}`}
+                        aria-label={`Remove ${att.filename}`}
+                      >
+                        ×
+                      </button>
+                    </div>
+                  ))}
+
+                  {uploadingAttachment && (
+                    <div className="gmail-attachment-chip gmail-attachment-chip--uploading">
+                      <div className="loading-spinner loading-spinner-sm" />
+                      <span>Uploading attachment...</span>
+                    </div>
+                  )}
+                </div>
               </div>
 
               {/* Open Tracking Control (Phase 9) */}
@@ -1252,17 +1398,14 @@ export const EmailComposer = ({
                     style={{ color: emailOptions?.isProduction ? 'var(--warn)' : 'var(--text-3)' }}
                   >
                     {emailOptions?.isProduction
-                      ? '⚠️ Open tracking is temporarily unavailable — emails will still be sent, but opens will not be tracked.'
-                      : 'ℹ️ Local development: this environment has no public HTTPS application URL (PUBLIC_APP_URL), so no tracking pixel can be attached. The email will still be sent — it just won\u2019t be tracked.'}
+                      ? '⚠️ Open tracking is unavailable (PUBLIC_APP_URL is not configured on the server). Emails will still send normally.'
+                      : 'ℹ️ Local development: no public HTTPS URL configured (PUBLIC_APP_URL). Email will send without tracking.'}
                   </p>
                 ) : (
                   <>
-                    <p className="gmail-tracking-disclaimer">
-                      An image request may indicate an open, but cannot prove that the recruiter read the email (images may be blocked, pre-fetched by email clients, or previewed).
-                    </p>
                     {!isSelf && !selectedConnection?.allowOpenTracking && (
                       <p className="gmail-tracking-warning">
-                        ⚠️ Open tracking is not permitted for this delegated Gmail account. The applicant can enable tracking permission in Settings → Gmail. Sending will proceed without tracking.
+                        ⚠️ Tracking is not permitted for this delegated account (enable in Settings → Gmail).
                       </p>
                     )}
                   </>

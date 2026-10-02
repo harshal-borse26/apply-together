@@ -25,26 +25,28 @@ const MembersList = ({ members, currentUserId, canRemove = false, onRemove, remo
           {initialsOf(member.name)}
         </span>
         <div className="member-row__info">
-          <span className="member-row__name">
-            {member.name}
-            {member.id === currentUserId && <span className="member-row__you"> (you)</span>}
-          </span>
+          <div className="member-row__name-line">
+            <span className="member-row__name">{member.name}</span>
+            {member.id === currentUserId && <span className="member-row__you">(you)</span>}
+          </div>
           <span className="member-row__email">{member.email}</span>
         </div>
-        <span className={`role-chip role-chip--${member.role}`}>{member.role}</span>
-        <span className="member-row__date">
-          Joined {formatJoinedDate(member.joinedAt)}
-        </span>
-        {canRemove && member.role !== 'owner' && member.id !== currentUserId && (
-          <button
-            type="button"
-            className="btn-remove"
-            disabled={removingId === member.id}
-            onClick={() => onRemove(member.id)}
-          >
-            {removingId === member.id ? 'Removing...' : 'Remove'}
-          </button>
-        )}
+        <div className="member-row__meta">
+          <span className={`role-chip role-chip--${member.role}`}>{member.role}</span>
+          <span className="member-row__date">
+            Joined {formatJoinedDate(member.joinedAt)}
+          </span>
+          {canRemove && member.role !== 'owner' && member.id !== currentUserId && (
+            <button
+              type="button"
+              className="btn-remove"
+              disabled={removingId === member.id}
+              onClick={() => onRemove(member.id)}
+            >
+              {removingId === member.id ? 'Removing...' : 'Remove'}
+            </button>
+          )}
+        </div>
       </li>
     ))}
   </ul>
