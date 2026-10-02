@@ -1829,6 +1829,25 @@ body:has(.gmail-page),
   white-space: nowrap;
 }
 
+.gmail-header__badge--delegated {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.gmail-header__badge-icon {
+  font-size: 11px;
+  line-height: 1;
+}
+
+.gmail-header__badge-text--desktop {
+  display: inline;
+}
+
+.gmail-header__badge-text--mobile {
+  display: none;
+}
+
 .gmail-header__badge--preview {
   background: rgba(253, 241, 222, 0.16);
   border-color: rgba(253, 241, 222, 0.4);
@@ -2190,6 +2209,10 @@ body:has(.gmail-page),
   padding: 4px 0;
 }
 
+.gmail-recipient-input--has-chips {
+  min-width: 32px;
+}
+
 .gmail-recipient-input::placeholder {
   color: var(--text-3);
 }
@@ -2532,18 +2555,49 @@ body:has(.gmail-page),
   border-radius: var(--radius-pill);
 }
 
-.gmail-attachment-select {
+.gmail-attachment-switch-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
   background: var(--surface-2);
   border: 1px solid var(--line-strong);
   border-radius: var(--radius-pill);
   color: var(--text-2);
   font-family: var(--font);
-  font-size: 11.5px;
+  font-size: 11px;
   font-weight: 600;
-  padding: 3px 8px;
+  padding: 2px 7px;
   cursor: pointer;
-  outline: none;
-  max-width: 180px;
+  transition: background 0.12s ease, border-color 0.12s ease, color 0.12s ease;
+  user-select: none;
+}
+
+.gmail-attachment-switch-btn:hover {
+  background: #ffffff;
+  border-color: var(--ink);
+  color: var(--ink);
+}
+
+.gmail-attachment-switch-btn svg {
+  color: var(--info);
+  flex-shrink: 0;
+}
+
+.gmail-attachment-switch-label {
+  font-size: 11px;
+  line-height: 1;
+}
+
+.gmail-attachment-select-overlay {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+  -webkit-appearance: none;
+  appearance: none;
 }
 
 .gmail-attachment-remove-btn {
@@ -3346,11 +3400,31 @@ body:has(.gmail-page),
 
   .gmail-header__title {
     font-size: 13px !important;
+    flex-shrink: 0 !important;
   }
 
   .gmail-header__badge {
     font-size: 10px !important;
     padding: 1px 6px !important;
+  }
+
+  .gmail-header__badge--delegated {
+    max-width: 100px !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    white-space: nowrap !important;
+  }
+
+  .gmail-header__badge-text--desktop {
+    display: none !important;
+  }
+
+  .gmail-header__badge-text--mobile {
+    display: inline !important;
+    max-width: 70px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
   .gmail-header__btn--minimize,
@@ -3487,9 +3561,29 @@ body:has(.gmail-page),
     min-width: 24px !important;
   }
 
+  .gmail-recipient-chips-container {
+    min-width: 0 !important;
+    gap: 4px !important;
+  }
+
+  .gmail-recipient-chip {
+    padding: 2px 7px !important;
+    font-size: 11.5px !important;
+  }
+
+  .gmail-recipient-chip__text {
+    max-width: 150px !important;
+  }
+
   .gmail-recipient-input {
     font-size: 12.5px !important;
-    min-height: 28px !important;
+    min-height: 24px !important;
+    padding: 1px 0 !important;
+  }
+
+  .gmail-recipient-input--has-chips {
+    min-width: 28px !important;
+    flex: 1 !important;
   }
 
   .gmail-recipient-toggle-btn {
@@ -3639,7 +3733,7 @@ body:has(.gmail-page),
   }
 
   .gmail-attachment-filename {
-    max-width: 120px !important;
+    max-width: 140px !important;
     font-size: 11px !important;
   }
 
@@ -3648,15 +3742,17 @@ body:has(.gmail-page),
   }
 
   .gmail-badge-resume {
-    font-size: 9px !important;
-    padding: 1px 5px !important;
+    display: none !important;
   }
 
-  .gmail-attachment-select {
-    max-width: 110px !important;
-    font-size: 10.5px !important;
-    height: 22px !important;
+  .gmail-attachment-switch-btn {
     padding: 1px 6px !important;
+    font-size: 10px !important;
+    height: 22px !important;
+  }
+
+  .gmail-attachment-switch-label {
+    font-size: 10px !important;
   }
 
   .gmail-reattach-resume-btn {

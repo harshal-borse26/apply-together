@@ -804,7 +804,14 @@ export const EmailComposer = ({
             {isMinimized && subject.trim() ? subject.trim() : 'New Message'}
           </span>
           {!isMinimized && !isSelf && (
-            <span className="gmail-header__badge">on behalf of {applicantName}</span>
+            <span
+              className="gmail-header__badge gmail-header__badge--delegated"
+              title={`On behalf of ${applicantName}`}
+            >
+              <span className="gmail-header__badge-icon" aria-hidden="true">👥</span>
+              <span className="gmail-header__badge-text--desktop">on behalf of {applicantName}</span>
+              <span className="gmail-header__badge-text--mobile">{applicantName.split(' ')[0]}</span>
+            </span>
           )}
           {!isMinimized && step === STEPS.PREVIEW && (
             <span className="gmail-header__badge gmail-header__badge--preview">Review</span>
@@ -1303,19 +1310,25 @@ export const EmailComposer = ({
 
                       {/* Resume Switcher if applicant has multiple */}
                       {emailOptions?.resumes?.length > 1 && (
-                        <select
-                          className="gmail-attachment-select"
-                          value={selectedResumeId}
-                          onChange={(e) => setSelectedResumeId(e.target.value)}
-                          aria-label="Change attached resume"
-                          title="Change attached resume"
-                        >
-                          {emailOptions.resumes.map((r) => (
-                            <option key={r.id} value={r.id}>
-                              Switch: {r.originalFilename}
-                            </option>
-                          ))}
-                        </select>
+                        <div className="gmail-attachment-switch-btn" title="Switch attached resume">
+                          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                            <path d="M7 16V4m0 0L3 8m4-4l4 4M17 8v12m0 0l4-4m-4 4l-4-4" />
+                          </svg>
+                          <span className="gmail-attachment-switch-label">Switch</span>
+                          <select
+                            className="gmail-attachment-select-overlay"
+                            value={selectedResumeId}
+                            onChange={(e) => setSelectedResumeId(e.target.value)}
+                            aria-label="Change attached resume"
+                            title="Change attached resume"
+                          >
+                            {emailOptions.resumes.map((r) => (
+                              <option key={r.id} value={r.id}>
+                                {r.originalFilename} {r.isDefault ? '(default)' : ''}
+                              </option>
+                            ))}
+                          </select>
+                        </div>
                       )}
 
                       {/* Detach Resume Button */}

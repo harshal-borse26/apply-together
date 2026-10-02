@@ -136,7 +136,7 @@ export const RecipientChipInput = ({
           ref={inputRef}
           id={id}
           type="email"
-          className="gmail-recipient-input"
+          className={`gmail-recipient-input ${recipients.length > 0 ? 'gmail-recipient-input--has-chips' : ''}`}
           value={inputValue}
           onChange={(e) => {
             setInputValue(e.target.value);
