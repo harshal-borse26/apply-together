@@ -8,7 +8,8 @@
   /* --- type --- */
   --font: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI',
     Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
-  --font-display: 'Fraunces', Georgia, 'Times New Roman', serif;
+  --font-display: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI',
+    Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
 
   /* --- canvas & surfaces --- */
   --canvas-1: #e7eaf2;
@@ -151,11 +152,12 @@ svg {
 }
 
 /* --------------------------------------------------------------------------
-   Display typography — Fraunces for headings & key data
+   Display typography — Clean, modern Plus Jakarta Sans hierarchy
    -------------------------------------------------------------------------- */
 h1,
 h2,
 h3,
+h4,
 .auth-title,
 .section-title,
 .auth-brand__name,
@@ -163,9 +165,37 @@ h3,
 .stat-card__value,
 .dash-hero__title,
 .promo-card__title {
-  font-family: var(--font-display);
-  font-optical-sizing: auto;
+  font-family: var(--font);
+  color: var(--ink);
+}
+
+h1,
+.auth-title,
+.dash-hero__title {
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1.2;
+}
+
+h2,
+.section-title {
   font-weight: 700;
+  letter-spacing: -0.025em;
+  line-height: 1.28;
+}
+
+h3,
+.brand__name,
+.promo-card__title {
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.32;
+}
+
+.stat-card__value {
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
 }
 
 /* --------------------------------------------------------------------------
