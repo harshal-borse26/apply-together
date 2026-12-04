@@ -5,11 +5,15 @@
    ========================================================================== */
 
 :root {
-  /* --- type --- */
-  --font: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI',
+  /* --- typography system (Scribloom-inspired editorial minimalist) --- */
+  --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI',
     Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
-  --font-display: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI',
-    Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+  --font-serif: 'Newsreader', Georgia, 'Times New Roman', serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, 'SF Mono', 'Cascadia Mono', Menlo,
+    Consolas, monospace;
+
+  --font: var(--font-sans);
+  --font-display: var(--font-serif);
 
   /* --- canvas & surfaces --- */
   --canvas-1: #e7eaf2;
@@ -135,6 +139,25 @@ a {
   text-decoration: none;
 }
 
+.skip-to-content {
+  position: absolute;
+  top: -120px;
+  left: 16px;
+  z-index: 9999;
+  padding: 8px 16px;
+  background: var(--ink);
+  color: #ffffff;
+  border-radius: var(--radius-xs);
+  font-weight: 600;
+  font-size: 13px;
+  box-shadow: var(--shadow-card);
+  transition: top 0.15s ease;
+}
+
+.skip-to-content:focus {
+  top: 14px;
+}
+
 button {
   font: inherit;
   color: inherit;
@@ -152,49 +175,59 @@ svg {
 }
 
 /* --------------------------------------------------------------------------
-   Display typography — Clean, modern Plus Jakarta Sans hierarchy
+   Display typography — Scribloom Editorial Minimalist Hierarchy
    -------------------------------------------------------------------------- */
 h1,
 h2,
-h3,
-h4,
 .auth-title,
 .section-title,
-.auth-brand__name,
-.brand__name,
-.stat-card__value,
 .dash-hero__title,
 .promo-card__title {
-  font-family: var(--font);
+  font-family: var(--font-display);
+  font-optical-sizing: auto;
+  color: var(--ink);
+}
+
+h3,
+h4,
+.auth-brand__name,
+.brand__name {
+  font-family: var(--font-sans);
   color: var(--ink);
 }
 
 h1,
 .auth-title,
 .dash-hero__title {
-  font-weight: 800;
-  letter-spacing: -0.03em;
-  line-height: 1.2;
+  font-weight: 500;
+  letter-spacing: -0.025em;
+  line-height: 1.22;
 }
 
 h2,
 .section-title {
-  font-weight: 700;
-  letter-spacing: -0.025em;
-  line-height: 1.28;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  line-height: 1.3;
 }
 
 h3,
-.brand__name,
 .promo-card__title {
-  font-weight: 700;
-  letter-spacing: -0.02em;
-  line-height: 1.32;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  line-height: 1.35;
+}
+
+.brand__name {
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  line-height: 1.3;
 }
 
 .stat-card__value {
-  font-weight: 800;
-  letter-spacing: -0.03em;
+  font-family: var(--font-mono);
+  font-weight: 500;
+  letter-spacing: -0.02em;
   font-variant-numeric: tabular-nums;
 }
 
@@ -621,3 +654,16 @@ h3,
     gap: 8px;
   }
 }
+
+/* Global accessibility: honor prefers-reduced-motion */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+

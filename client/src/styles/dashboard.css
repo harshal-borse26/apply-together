@@ -131,9 +131,10 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  font-size: 11.5px;
-  font-weight: 800;
-  letter-spacing: 0.1em;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--db-brand-strong);
 }
@@ -150,8 +151,10 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-size: 12px;
-  font-weight: 600;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  font-weight: 500;
+  letter-spacing: 0.02em;
   color: var(--db-ink-secondary);
   background: #ffffff;
   padding: 3px 11px;
@@ -161,18 +164,20 @@
 }
 
 .db-hero-atelier__title {
-  font-family: var(--font);
-  font-size: clamp(28px, 4vw, 40px);
-  font-weight: 800;
-  letter-spacing: -0.03em;
-  line-height: 1.15;
+  font-family: var(--font-display);
+  font-optical-sizing: auto;
+  font-size: clamp(30px, 4.2vw, 42px);
+  font-weight: 500;
+  letter-spacing: -0.025em;
+  line-height: 1.18;
   color: var(--db-ink);
   margin: 0;
 }
 
 .db-hero-atelier__title em {
-  font-style: normal;
-  font-weight: 800;
+  font-family: var(--font-display);
+  font-style: italic;
+  font-weight: 500;
   color: var(--db-brand-strong);
 }
 
@@ -215,20 +220,21 @@
 }
 
 .db-quote-text {
-  font-family: var(--font);
-  font-style: normal;
-  font-weight: 500;
-  font-size: 13.5px;
-  line-height: 1.55;
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-weight: 400;
+  font-size: 14.5px;
+  line-height: 1.6;
   color: var(--db-ink);
   margin: 0 0 6px;
 }
 
 .db-quote-author {
   display: block;
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.06em;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--db-brand-strong);
 }
@@ -333,19 +339,21 @@
 }
 
 .db-ledger-kicker {
+  font-family: var(--font-mono);
   font-size: 11px;
-  font-weight: 800;
-  letter-spacing: 0.1em;
+  font-weight: 500;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--db-ink-secondary);
 }
 
 .db-badge-pill {
+  font-family: var(--font-mono);
   font-size: 11px;
-  font-weight: 700;
+  font-weight: 500;
   padding: 3px 10px;
   border-radius: 999px;
-  letter-spacing: -0.01em;
+  letter-spacing: 0.02em;
   white-space: nowrap;
 }
 
@@ -375,18 +383,20 @@
 
 /* Headings in ledger */
 .db-ledger-headline {
-  font-family: var(--font);
-  font-size: clamp(18px, 1.6vw, 21px);
-  font-weight: 700;
+  font-family: var(--font-display);
+  font-optical-sizing: auto;
+  font-size: clamp(20px, 1.8vw, 23px);
+  font-weight: 500;
   line-height: 1.35;
   color: var(--db-ink);
-  letter-spacing: -0.02em;
+  letter-spacing: -0.015em;
   margin: 0 0 16px;
 }
 
 .db-ledger-headline em {
-  font-style: normal;
-  font-weight: 700;
+  font-family: var(--font-display);
+  font-style: italic;
+  font-weight: 500;
   color: var(--db-brand-strong);
 }
 
@@ -430,16 +440,19 @@
 }
 
 .db-radar-target__days-num {
-  font-family: var(--font);
-  font-size: 22px;
-  font-weight: 800;
+  font-family: var(--font-mono);
+  font-size: 20px;
+  font-weight: 500;
   color: var(--db-amber);
   line-height: 1;
+  font-variant-numeric: tabular-nums;
 }
 
 .db-radar-target__days-label {
+  font-family: var(--font-mono);
   font-size: 10px;
-  font-weight: 700;
+  font-weight: 500;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--db-amber);
   display: block;
@@ -496,12 +509,12 @@
 }
 
 .db-tally-figure {
-  font-family: var(--font);
-  font-size: 28px;
-  font-weight: 800;
+  font-family: var(--font-mono);
+  font-size: 24px;
+  font-weight: 500;
   line-height: 1;
   color: var(--db-ink);
-  letter-spacing: -0.03em;
+  letter-spacing: -0.02em;
   font-variant-numeric: tabular-nums;
 }
 
@@ -514,16 +527,19 @@
 }
 
 .db-tally-title {
+  font-family: var(--font-sans);
   font-size: 11px;
-  font-weight: 800;
+  font-weight: 500;
   text-transform: uppercase;
-  letter-spacing: 0.05em;
+  letter-spacing: 0.07em;
   color: var(--db-ink);
   margin-top: 4px;
 }
 
 .db-tally-caption {
+  font-family: var(--font-mono);
   font-size: 10.5px;
+  font-weight: 400;
   color: var(--db-ink-muted);
 }
 

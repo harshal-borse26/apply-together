@@ -478,7 +478,9 @@ const HomePage = () => {
             </div>
 
             <h2 className="db-ledger-headline">
-              {nextDeadlineOpp ? (
+              {loadingData ? (
+                <span className="skeleton" style={{ width: '220px', height: '24px' }} />
+              ) : nextDeadlineOpp ? (
                 <>
                   <em>{nextDeadlineInfo.label}.</em> {nextDeadlineOpp.role}
                 </>
@@ -565,7 +567,9 @@ const HomePage = () => {
             </div>
 
             <h2 className="db-ledger-headline">
-              {applications.length > 0 ? (
+              {loadingData ? (
+                <span className="skeleton" style={{ width: '180px', height: '24px' }} />
+              ) : applications.length > 0 ? (
                 <>
                   <em>{applications.length} personal applications</em> tracked in your pipeline.
                 </>
@@ -579,21 +583,21 @@ const HomePage = () => {
             <div className="db-tally-row">
               <div className="db-tally-item">
                 <span className="db-tally-figure db-tally-figure--green">
-                  {String(appliedCount).padStart(2, '0')}
+                  {loadingData ? <span className="skeleton" style={{ width: '28px', height: '28px' }} /> : String(appliedCount).padStart(2, '0')}
                 </span>
                 <span className="db-tally-title">Submitted</span>
                 <span className="db-tally-caption">Sent out</span>
               </div>
               <div className="db-tally-item">
                 <span className="db-tally-figure db-tally-figure--blue">
-                  {String(interestedCount).padStart(2, '0')}
+                  {loadingData ? <span className="skeleton" style={{ width: '28px', height: '28px' }} /> : String(interestedCount).padStart(2, '0')}
                 </span>
                 <span className="db-tally-title">In Review</span>
                 <span className="db-tally-caption">Targeted roles</span>
               </div>
               <div className="db-tally-item">
                 <span className="db-tally-figure">
-                  {String(skippedCount).padStart(2, '0')}
+                  {loadingData ? <span className="skeleton" style={{ width: '28px', height: '28px' }} /> : String(skippedCount).padStart(2, '0')}
                 </span>
                 <span className="db-tally-title">Archived</span>
                 <span className="db-tally-caption">Completed</span>

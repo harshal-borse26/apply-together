@@ -7,9 +7,11 @@ node_modules/
 .env
 .env.*
 !.env.example
+*.env.local
 
 # Production build outputs
 dist/
+client/dist/
 build/
 out/
 
@@ -32,10 +34,20 @@ Thumbs.db
 *.sln
 *.sw?
 
+# Testing & Coverage
+coverage/
+.nyc_output/
+
+# AI Coding Agents & Local Development Artifacts
+.agents/
+.opencode/
+.gemini/
+.claude/
+.cursor/
+skills-lock.json
+graphify-out/
 AGENTS.md
 .DEPLOYMENT.md
-
-.opencode/
 
 # Vercel
 .vercel

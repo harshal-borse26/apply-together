@@ -36,15 +36,25 @@ const AppShell = () => {
   }, [location.pathname]);
 
   useEffect(() => {
-    if (!menuOpen) return;
+    if (!menuOpen && !navOpen) return;
     const onDocDown = (event) => {
-      if (menuRef.current && !menuRef.current.contains(event.target)) {
+      if (menuOpen && menuRef.current && !menuRef.current.contains(event.target)) {
         setMenuOpen(false);
       }
     };
+    const onKeyDown = (event) => {
+      if (event.key === 'Escape') {
+        setMenuOpen(false);
+        setNavOpen(false);
+      }
+    };
     document.addEventListener('mousedown', onDocDown);
-    return () => document.removeEventListener('mousedown', onDocDown);
-  }, [menuOpen]);
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', onDocDown);
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, [menuOpen, navOpen]);
 
   const handleLogout = async () => {
     setMenuOpen(false);
@@ -73,6 +83,9 @@ const AppShell = () => {
 
   return (
     <div className="app-shell">
+      <a href="#main-content" className="skip-to-content">
+        Skip to content
+      </a>
       <header className="topbar">
         <div className="topbar__inner">
           <Link className="brand" to="/home">
@@ -143,7 +156,7 @@ const AppShell = () => {
         </div>
       </header>
 
-      <main className="app-main">
+      <main id="main-content" className="app-main">
         <Outlet />
       </main>
     </div>

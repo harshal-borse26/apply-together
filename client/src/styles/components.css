@@ -38,6 +38,23 @@
   max-width: none;
 }
 
+.skeleton {
+  background: linear-gradient(90deg, var(--surface-2) 25%, var(--surface-3) 37%, var(--surface-2) 63%);
+  background-size: 400% 100%;
+  animation: skeleton-shimmer 1.4s ease infinite;
+  border-radius: var(--radius-xs);
+  display: inline-block;
+}
+
+@keyframes skeleton-shimmer {
+  0% {
+    background-position: 100% 50%;
+  }
+  100% {
+    background-position: 0 50%;
+  }
+}
+
 .auth-badge {
   display: inline-flex;
   align-items: center;
@@ -336,6 +353,16 @@
   color: var(--text);
   transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
+
+@media (max-width: 768px) {
+  .auth-input,
+  .filter-input,
+  textarea.auth-input,
+  textarea.filter-input {
+    font-size: 16px;
+  }
+}
+
 
 textarea.auth-input,
 textarea.filter-input {
